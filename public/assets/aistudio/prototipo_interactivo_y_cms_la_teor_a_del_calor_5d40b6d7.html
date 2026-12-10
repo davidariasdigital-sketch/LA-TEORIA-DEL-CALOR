@@ -1,0 +1,3925 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Teoría del Calor — Portal Oficial de Max Henríquez (Helados Colombina 2026)</title>
+
+  <!-- Leaflet 1.9.4 para cartografía científica real de Colombia -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <!-- TopoJSON Client para fronteras oficiales a escala 50m (World-Atlas) -->
+  <script src="https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js" crossorigin=""></script>
+
+  <style>
+    /* ==========================================================================
+       1. BASE GLOBAL Y ESTÉTICA INSTITUCIONAL RETRO 2001
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      padding: 48px 10px 32px;
+      background: #1e242b;
+      background-image: radial-gradient(circle at 50% 0%, #2a3441 0%, #1e242b 58%, #13181e 100%);
+      font-family: Verdana, Tahoma, Arial, sans-serif;
+      font-size: 12px;
+      line-height: 1.48;
+      color: #1a222c;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       2. BARRA SUPERIOR FLOTANTE DE EDICIÓN, CELULAR Y VERSIONES
+       ========================================================================== */
+    .admin-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 9000;
+      background: linear-gradient(180deg, #273242 0%, #161d27 100%);
+      border-bottom: 2px solid #0b0f14;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+      padding: 5px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 11px;
+      color: #e2e8f0;
+    }
+
+    .admin-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .admin-pill {
+      background: #0d1520;
+      border: 1px solid #334155;
+      padding: 3px 8px;
+      border-radius: 3px;
+      font-family: "Courier New", monospace;
+      font-size: 10.5px;
+      color: #86efac;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .admin-btn {
+      background: #d4d0c8;
+      color: #111827;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      padding: 3px 9px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .admin-btn:hover { background: #e7e4dc; }
+    .admin-btn:active {
+      border-top: 2px solid #404040;
+      border-left: 2px solid #404040;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+    }
+    .admin-btn.active {
+      background: #fde047;
+      color: #111827;
+      border-top: 2px solid #713f12;
+      border-left: 2px solid #713f12;
+      border-right: 2px solid #fef08a;
+      border-bottom: 2px solid #fef08a;
+    }
+    .admin-btn.primary {
+      background: #0038a8;
+      color: #ffffff;
+      border-top: 2px solid #60a5fa;
+      border-left: 2px solid #60a5fa;
+      border-right: 2px solid #001a4d;
+      border-bottom: 2px solid #001a4d;
+    }
+    .admin-btn.primary:hover { background: #0047cc; }
+
+    /* Botón estándar Windows 98 */
+    .w98-btn {
+      background: #c0c0c0;
+      color: #000000;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      padding: 3px 8px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .w98-btn:hover { background: #d4d0c8; }
+    .w98-btn:active {
+      border-top: 2px solid #404040;
+      border-left: 2px solid #404040;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+    }
+    .w98-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Edición directa inline */
+    body.direct-edit-active [data-edit-key] {
+      outline: 1.5px dashed #f59e0b;
+      outline-offset: 2px;
+      cursor: text;
+      transition: background 0.15s;
+    }
+    body.direct-edit-active [data-edit-key]:hover {
+      background: rgba(254, 240, 138, 0.28);
+    }
+    body.direct-edit-active [data-edit-key]:focus {
+      outline: 2px solid #f59e0b;
+      background: rgba(254, 240, 138, 0.45);
+      color: #0f172a;
+    }
+
+    .inline-media-btn {
+      display: none;
+      position: absolute;
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.92);
+      color: #fde047;
+      border: 1.5px solid #f59e0b;
+      padding: 3px 7px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      border-radius: 2px;
+      align-items: center;
+      gap: 4px;
+    }
+    body.direct-edit-active .inline-media-btn { display: inline-flex; }
+    .inline-media-btn:hover { background: #000000; color: #ffffff; }
+
+    /* ==========================================================================
+       3. CARCASA PRINCIPAL DEL PORTAL (INSTITUTO METEOROLÓGICO 2001)
+       ========================================================================== */
+    .portal-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      background: #f2efe4;
+      border: 2px solid #2b3c4f;
+      box-shadow: 0 12px 38px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+
+    /* Cabezote Azul Pizarra 2001 */
+    .portal-header {
+      position: relative;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.03) 0px,
+          rgba(255, 255, 255, 0.03) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        linear-gradient(180deg, #3a5a78 0%, #314e6a 55%, #2c4760 100%);
+      border-bottom: 3px solid #162433;
+      padding: 14px 16px 10px;
+      text-align: center;
+    }
+
+    .logo-wrap {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 84px;
+    }
+
+    #customLogoImg {
+      display: none;
+      max-height: 110px;
+      max-width: 340px;
+      width: auto;
+      height: auto;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+    }
+
+    #defaultLogoSvg {
+      width: 276px;
+      max-width: 90vw;
+      height: auto;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
+    }
+
+    .header-subtitle {
+      margin-top: 6px;
+      font-family: Impact, "Arial Black", Tahoma, sans-serif;
+      font-size: 13.5px;
+      letter-spacing: 1.4px;
+      color: #ffd54f;
+      text-shadow: 1px 2px 0 #0b1420;
+      text-transform: uppercase;
+    }
+
+    /* Franja de Telemetría en Vivo integrada en el Header */
+    .header-telemetry-strip {
+      margin-top: 10px;
+      background: linear-gradient(180deg, #101b29 0%, #09111b 100%);
+      border-top: 1px solid #5d7c9c;
+      border-bottom: 1px solid #050a10;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 11px;
+      color: #e2e8f0;
+    }
+
+    .telemetry-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .telemetry-sep {
+      color: #475569;
+      user-select: none;
+    }
+
+    .telemetry-city-select {
+      background: #172a45;
+      color: #fde047;
+      border: 1px solid #4d7298;
+      border-radius: 2px;
+      padding: 2px 6px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .telemetry-city-select:hover {
+      background: #1e3a5f;
+      border-color: #ffd54f;
+    }
+
+    .telemetry-alert-badge {
+      background: #b91c1c;
+      color: #fef08a;
+      border: 1px solid #fca5a5;
+      padding: 2px 7px;
+      border-radius: 2px;
+      font-family: "Courier New", monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      animation: pulseLive 1.8s infinite;
+    }
+
+    @keyframes pulseLive {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    /* Marquesina de Alerta Térmica (Ticker) */
+    .ticker-strip {
+      background: linear-gradient(90deg, #7f0f0f 0%, #0a1f44 26%, #0a1f44 74%, #7f0f0f 100%);
+      border-bottom: 2px solid #09121e;
+      color: #fef08a;
+      font-family: "Courier New", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 0;
+      overflow: hidden;
+      white-space: nowrap;
+      position: relative;
+    }
+
+    .ticker-track {
+      display: inline-block;
+      padding-left: 100%;
+      animation: tickerScroll 34s linear infinite;
+    }
+    .ticker-strip:hover .ticker-track,
+    body.direct-edit-active .ticker-track {
+      animation-play-state: paused;
+    }
+    body.direct-edit-active .ticker-track {
+      padding-left: 12px;
+      white-space: normal;
+      display: block;
+    }
+
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* Cuerpo Principal: Sidebar Izquierda (185px) + Columna Principal */
+    .portal-body {
+      display: grid;
+      grid-template-columns: 185px minmax(0, 1fr);
+      align-items: stretch;
+    }
+
+    /* Barra Lateral Izquierda */
+    .portal-sidebar {
+      background: linear-gradient(180deg, #566e85 0%, #445a70 100%);
+      border-right: 2px solid #2b3c4f;
+      padding: 10px 8px 14px;
+      color: #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .side-section-title {
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #fde68a;
+      background: #2b3d4f;
+      padding: 4px 6px;
+      border-top: 1px solid #7590ab;
+      border-bottom: 1px solid #192430;
+      margin-bottom: 5px;
+    }
+
+    .side-nav {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .side-nav a {
+      display: block;
+      padding: 5px 7px;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.22);
+      border-left: 3px solid #93c5fd;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .side-nav a:hover {
+      background: #1d3557;
+      border-left-color: #ffd54f;
+      color: #fde047;
+    }
+
+    /* Espacio Publicitario Retro 2000 */
+    .side-ads-zone {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 2px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.35);
+    }
+
+    .retro-ad-frame {
+      position: relative;
+      background: #0b192c;
+      border-top: 2px solid #9ab2c9;
+      border-left: 2px solid #9ab2c9;
+      border-right: 2px solid #101924;
+      border-bottom: 2px solid #101924;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    .retro-ad-label {
+      background: #1c2836;
+      color: #cbd5e1;
+      font-family: "Courier New", monospace;
+      font-size: 8.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 2px 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #0b1118;
+    }
+
+    .retro-ad-upload-mini {
+      background: #c0c0c0;
+      color: #000000;
+      border: 1px outset #ffffff;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 8.5px;
+      font-weight: 700;
+      padding: 1px 4px;
+      cursor: pointer;
+    }
+    .retro-ad-upload-mini:hover { background: #fde68a; }
+
+    .retro-ad-img {
+      display: none;
+      width: 100%;
+      height: auto;
+      object-fit: cover;
+      vertical-align: middle;
+    }
+
+    .retro-ad-sky {
+      min-height: 300px;
+      padding: 10px 7px;
+      background:
+        repeating-conic-gradient(rgba(0, 26, 94, 0.28) 0% 25%, transparent 0% 50%) 50% / 14px 14px,
+        linear-gradient(180deg, #0058e6 0%, #0035a8 52%, #001f73 100%);
+      color: #ffffff;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+    }
+
+    .retro-ad-pill {
+      background: #001b66;
+      border: 2px solid #ffffff;
+      border-radius: 12px;
+      padding: 3px 9px;
+      font-family: Arial, sans-serif;
+      font-size: 10.5px;
+      font-weight: 900;
+      font-style: italic;
+      color: #ffffff;
+      box-shadow: 0 2px 0 #000c33;
+    }
+
+    .retro-ad-pixel-title {
+      font-family: "Courier New", Impact, monospace;
+      font-size: 19px;
+      font-weight: 900;
+      line-height: 1.04;
+      letter-spacing: 0.7px;
+      color: #ffffff;
+      text-shadow: 2px 2px 0 #001a66, -1px -1px 0 #38bdf8, 0 0 8px rgba(56, 189, 248, 0.75);
+      text-transform: uppercase;
+    }
+
+    .retro-ad-packs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .retro-pack-chip {
+      padding: 5px 2px;
+      border: 1.5px solid #ffffff;
+      font-family: Arial, sans-serif;
+      font-size: 8.5px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.65);
+      box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.4);
+    }
+
+    .retro-ad-cta {
+      display: inline-block;
+      background: linear-gradient(180deg, #ffe066 0%, #f59e0b 100%);
+      color: #111827;
+      border: 2px outset #fef3c7;
+      padding: 4px 9px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 9.5px;
+      font-weight: 900;
+      text-decoration: none;
+      text-transform: uppercase;
+      animation: retroPulseBtn 1.6s infinite;
+    }
+
+    @keyframes retroPulseBtn {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.16); }
+    }
+
+    .retro-ad-square {
+      min-height: 160px;
+      padding: 10px 7px;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.05) 0px,
+          rgba(255, 255, 255, 0.05) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        linear-gradient(135deg, #8b0000 0%, #cc1f1a 52%, #00287a 100%);
+      color: #ffffff;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .retro-ad-foot {
+      background: #e5e2d8;
+      color: #1e293b;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 8.5px;
+      font-weight: 700;
+      text-align: center;
+      padding: 3px 4px;
+      border-top: 1px solid #94a3b8;
+    }
+
+    /* Contenedor de los 6 bloques independientes */
+    .portal-main {
+      background: #f2efe4;
+      padding: 12px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .block-wrapper {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .block-move-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
+      color: #fde68a;
+      border: 1px solid #f59e0b;
+      border-bottom: none;
+      padding: 3px 8px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    body.direct-edit-active .block-move-bar { display: flex; }
+    .block-move-actions { display: flex; gap: 4px; align-items: center; }
+
+    /* ==========================================================================
+       4. BLOQUE 1: MAPA CARTOGRÁFICO CIENTÍFICO DE COLOMBIA (ANCHO COMPLETO)
+       ========================================================================== */
+    .radar-console {
+      background: linear-gradient(180deg, #2a2f36 0%, #191d22 50%, #121519 100%);
+      border: 2px solid #454d58;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 12px rgba(0, 0, 0, 0.4);
+      padding: 8px;
+    }
+
+    .map-stage-box {
+      display: flex;
+      flex-direction: column;
+      background: #07140d;
+      border-top: 2px solid #596270;
+      border-left: 2px solid #596270;
+      border-right: 2px solid #0e1013;
+      border-bottom: 2px solid #0e1013;
+      overflow: hidden;
+      min-height: 390px;
+    }
+
+    .map-topbar {
+      background: #141920;
+      border-bottom: 1px solid #2e3846;
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-family: "Courier New", monospace;
+      font-size: 10px;
+      color: #86efac;
+    }
+
+    .map-mode-btn {
+      background: #c0c0c0;
+      color: #111827;
+      border-top: 1.5px solid #ffffff;
+      border-left: 1.5px solid #ffffff;
+      border-right: 1.5px solid #404040;
+      border-bottom: 1.5px solid #404040;
+      padding: 2px 7px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .map-mode-btn.active {
+      background: #0038a8;
+      color: #86efac;
+      border-top: 1.5px solid #001538;
+      border-left: 1.5px solid #001538;
+      border-right: 1.5px solid #60a5fa;
+      border-bottom: 1.5px solid #60a5fa;
+    }
+
+    .map-viewport {
+      position: relative;
+      flex: 1;
+      min-height: 330px;
+      background: #032110;
+      overflow: hidden;
+    }
+
+    #colombiaMap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #032110;
+    }
+
+    #thermalOverlayCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 420;
+      pointer-events: none;
+    }
+
+    #customMapOverlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 460;
+      background: #03190d;
+    }
+    #customMapOverlay img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .map-caption-bar {
+      background: #0e1217;
+      border-top: 1px solid #364152;
+      color: #ffffff;
+      text-align: center;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 8px;
+      letter-spacing: 0.3px;
+    }
+
+    /* Ajustes Leaflet retro */
+    .leaflet-container { background: #032110 !important; font-family: Tahoma, Arial, sans-serif; }
+    .leaflet-control-zoom a {
+      background: #c0c0c0 !important;
+      color: #000 !important;
+      border: 1px outset #fff !important;
+      width: 22px !important;
+      height: 22px !important;
+      line-height: 20px !important;
+      font-size: 13px !important;
+    }
+    .leaflet-control-scale-line {
+      background: rgba(5, 16, 10, 0.8) !important;
+      color: #86efac !important;
+      border-color: #86efac !important;
+      font-family: "Courier New", monospace;
+      font-size: 9px;
+    }
+
+    .city-pin-badge {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .city-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ffea00;
+      border: 1.5px solid #000;
+      box-shadow: 0 0 6px #ff3d00;
+      flex-shrink: 0;
+    }
+    .city-dot.active {
+      width: 12px;
+      height: 12px;
+      background: #ff1744;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px #ff1744;
+    }
+    .city-lbl {
+      background: rgba(5, 12, 22, 0.85);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      padding: 0 4px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .city-lbl.active {
+      background: #b91c1c;
+      color: #fef08a;
+      border-color: #fef08a;
+    }
+
+    /* ==========================================================================
+       5. BLOQUE 2: MENSAJE DE BIENVENIDA DE MAX HENRÍQUEZ
+       ========================================================================== */
+    .editorial-panel {
+      background: #f8f5ec;
+      border: 1px solid #b5b0a0;
+      padding: 13px 15px;
+    }
+
+    .ed-heading {
+      margin: 0 0 9px;
+      font-family: Arial, Tahoma, sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: #12263f;
+      border-bottom: 2px solid #4c6680;
+      padding-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .max-welcome-card {
+      background: #ebe6d5;
+      border-left: 4px solid #36526b;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 155px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .max-portrait-slot {
+      position: relative;
+      width: 155px;
+      height: 200px;
+      background: #0d213d;
+      border-top: 2px solid #404040;
+      border-left: 2px solid #404040;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .max-portrait-slot img {
+      display: none;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }
+    .max-photo-trigger {
+      position: absolute;
+      bottom: 5px;
+      left: 5px;
+      right: 5px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fde047;
+      border: 1px solid #94a3b8;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 3px 5px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .max-photo-trigger:hover { background: #000000; color: #ffffff; }
+
+    .max-signature {
+      margin-top: 10px;
+      font-weight: 700;
+      color: #12263f;
+      font-style: italic;
+    }
+
+    /* ==========================================================================
+       6. BLOQUE 3: REPRODUCTOR WINDOWS MEDIA PLAYER 6.4 (15 EXPEDIENTES)
+       ========================================================================== */
+    .player-block-panel {
+      background: #e9e4d5;
+      border: 1px solid #96a2ae;
+      padding: 12px 14px;
+    }
+
+    .wmp-center-wrap {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .w98-win {
+      background: #c0c0c0;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      padding: 3px;
+    }
+
+    .w98-bar {
+      background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+      color: #ffffff;
+      padding: 3px 6px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .w98-tbtns { display: flex; gap: 2px; }
+    .w98-tbtn {
+      width: 16px;
+      height: 14px;
+      background: #c0c0c0;
+      color: #000;
+      border: 1px outset #fff;
+      font-size: 9px;
+      font-weight: 900;
+      line-height: 10px;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .wmp-screen {
+      position: relative;
+      background: #050a14;
+      border: 2px inset #808080;
+      margin-top: 3px;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+    }
+    .wmp-screen video {
+      display: none;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .crt-broadcast {
+      position: absolute;
+      inset: 0;
+      padding: 12px 14px;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.04) 0px,
+          rgba(255, 255, 255, 0.04) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        radial-gradient(circle at 30% 25%, #163b6e 0%, #09172e 65%, #040914 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .crt-status-badge {
+      padding: 1px 6px;
+      font-family: "Courier New", monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      border-radius: 2px;
+    }
+    .badge-activo { background: #16a34a; color: #fff; }
+    .badge-prox { background: #f59e0b; color: #111; }
+    .badge-clas { background: #475569; color: #fff; }
+
+    .crt-loss-bar {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      margin-top: 4px;
+      overflow: hidden;
+    }
+    .crt-loss-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b 0%, #ef4444 100%);
+      transition: width 0.25s ease;
+    }
+
+    .chyron-bar {
+      background: linear-gradient(90deg, #0038a8 0%, #0ea5e9 60%, #e11d48 100%);
+      border-top: 2px solid #ffd54f;
+      padding: 4px 8px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .wmp-controls {
+      margin-top: 4px;
+      padding: 5px;
+      background: #c0c0c0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .wmp-exp-select {
+      background: #ffffff;
+      color: #0f172a;
+      border: 2px inset #808080;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 5px;
+      max-width: 245px;
+      flex: 1 1 180px;
+    }
+
+    .wmp-seek {
+      flex: 1 1 80px;
+      min-width: 65px;
+      height: 10px;
+      background: #ffffff;
+      border: 2px inset #808080;
+      position: relative;
+    }
+    .wmp-seek-fill {
+      height: 100%;
+      width: 0%;
+      background: #000080;
+      transition: width 0.2s linear;
+    }
+    .wmp-clock {
+      font-family: "Courier New", monospace;
+      font-size: 10px;
+      font-weight: 700;
+      background: #000000;
+      color: #4ade80;
+      padding: 2px 6px;
+      border: 1px inset #808080;
+    }
+
+    /* ==========================================================================
+       7. BLOQUE 4: TABLA "SITUACIÓN ACTUAL"
+       ========================================================================== */
+    .table-box {
+      background: #ffffff;
+      border: 1px solid #8a99a8;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .table-header-bar {
+      background: linear-gradient(90deg, #36526b 0%, #4d6d8a 100%);
+      color: #ffffff;
+      padding: 6px 10px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .table-scroll { width: 100%; overflow-x: auto; }
+
+    .situacion-table {
+      width: 100%;
+      min-width: 520px;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    .situacion-table th {
+      background: #d8d3c1;
+      color: #1e293b;
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 2px solid #8c8674;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .situacion-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #e2ddd0;
+    }
+    .situacion-table tbody tr { cursor: pointer; }
+    .situacion-table tbody tr:nth-child(even) { background: #f7f4ea; }
+    .situacion-table tbody tr:hover { background: #dbeafe; }
+    .situacion-table tbody tr.active-row {
+      background: #1d4ed8;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       8. BLOQUE 5: HOJA FAX "CARTA ABIERTA A LA EMISORA EL SOL"
+       ========================================================================== */
+    .carta-sheet {
+      background: #ffffff;
+      border: 1px solid #9ca3af;
+      box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.22);
+      padding: 16px 18px;
+      font-family: "Courier New", Courier, monospace;
+      color: #111827;
+    }
+
+    .carta-header-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid #111827;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .carta-title {
+      margin: 0;
+      font-family: Arial, Tahoma, sans-serif;
+      font-size: 14px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .stamp-red {
+      border: 2.5px solid #b91c1c;
+      color: #b91c1c;
+      padding: 3px 8px;
+      font-family: Impact, "Arial Black", sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      transform: rotate(-3deg);
+      background: rgba(255, 255, 255, 0.9);
+      flex-shrink: 0;
+    }
+
+    .carta-layout-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .carta-body {
+      font-size: 11.5px;
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+
+    .carta-sig {
+      margin-top: 10px;
+      font-weight: 700;
+      font-style: italic;
+      color: #0f294a;
+    }
+
+    .sol-calc-box {
+      background: #f1f5f9;
+      border: 2px outset #cbd5e1;
+      padding: 11px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sol-calc-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sol-calc-row input[type="range"] { flex: 1; }
+
+    .sol-calc-readout {
+      background: #0b1320;
+      color: #e2e8f0;
+      padding: 8px;
+      font-family: "Courier New", monospace;
+      font-size: 11px;
+      border: 2px inset #475569;
+      line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       9. BLOQUE 6: EL ANTÍDOTO HYDRAPOP & LA NEVERA AZUL (-24°C)
+       ========================================================================== */
+    .antidote-banner {
+      background:
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.25) 0%, transparent 45%),
+        linear-gradient(135deg, #0038a8 0%, #0055cc 55%, #00287a 100%);
+      border: 3px solid #93c5fd;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.35);
+      color: #ffffff;
+      padding: 15px 16px;
+    }
+
+    .antidote-top {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .antidote-title {
+      margin: 0 0 6px;
+      font-family: Impact, "Arial Black", sans-serif;
+      font-size: 19px;
+      letter-spacing: 0.7px;
+      color: #ffd54f;
+      text-shadow: 2px 2px 0 #001440;
+      text-transform: uppercase;
+    }
+
+    .electrolyte-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .elec-card {
+      background: rgba(0, 18, 60, 0.55);
+      border: 1px solid #60a5fa;
+      padding: 7px 8px;
+      font-size: 10.5px;
+    }
+
+    .elec-sym {
+      display: inline-block;
+      background: #ffd54f;
+      color: #00184a;
+      font-family: "Courier New", monospace;
+      font-weight: 900;
+      padding: 0 4px;
+      margin-right: 4px;
+    }
+
+    .nevera-slot {
+      position: relative;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid #93c5fd;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .nevera-slot img {
+      display: none;
+      width: 100%;
+      max-height: 215px;
+      object-fit: contain;
+      border-radius: 3px;
+    }
+
+    .temp-led-badge {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: #000000;
+      color: #ff3b30;
+      border: 2px inset #64748b;
+      padding: 2px 6px;
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .contingency-row {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(147, 197, 253, 0.6);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: 11px;
+    }
+    .contingency-row > div {
+      background: rgba(0, 14, 48, 0.48);
+      border-left: 3px solid #ffd54f;
+      padding: 7px 9px;
+    }
+
+    /* ==========================================================================
+       10. PIE DE PÁGINA RETRO 2001
+       ========================================================================== */
+    .portal-footer {
+      background: #d8d4c8;
+      border-top: 2px solid #36526b;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 10.5px;
+      color: #1f2937;
+    }
+
+    .led-counter {
+      background: #000000;
+      color: #4ade80;
+      border: 2px inset #808080;
+      padding: 3px 8px;
+      font-family: "Courier New", monospace;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 2px;
+    }
+
+    .retro-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .retro-badge {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px outset #94a3b8;
+      padding: 2px 6px;
+      font-family: "Courier New", monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       11. PANEL LATERAL CMS (5 PESTAÑAS) + MODALES WIN95
+       ========================================================================== */
+    .cms-drawer {
+      position: fixed;
+      top: 40px;
+      right: 0;
+      bottom: 0;
+      width: 450px;
+      max-width: 96vw;
+      background: #d4d0c8;
+      border-left: 3px solid #1e293b;
+      box-shadow: -8px 0 28px rgba(0, 0, 0, 0.55);
+      z-index: 9200;
+      transform: translateX(105%);
+      transition: transform 0.24s ease;
+      display: flex;
+      flex-direction: column;
+      font-family: Tahoma, Arial, sans-serif;
+    }
+    .cms-drawer.open { transform: translateX(0); }
+
+    .cms-head {
+      background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+      color: #ffffff;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .cms-tabs {
+      display: flex;
+      background: #c0c0c0;
+      border-bottom: 2px solid #808080;
+      padding: 5px 5px 0;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .cms-tab-btn {
+      padding: 5px 7px;
+      background: #b0aca4;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #404040;
+      border-bottom: none;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cms-tab-btn.active {
+      background: #f1efe7;
+      color: #000080;
+    }
+
+    .cms-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      background: #f1efe7;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cms-card {
+      background: #ffffff;
+      border: 1px solid #9ca3af;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 11px;
+    }
+
+    .cms-accordion {
+      background: #ffffff;
+      border: 1px solid #9ca3af;
+    }
+    .cms-accordion summary {
+      background: #e2dfd4;
+      padding: 7px 9px;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+      color: #0f294a;
+      user-select: none;
+    }
+    .cms-acc-inner {
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .cms-field label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 2px;
+    }
+    .cms-field input[type="text"],
+    .cms-field input[type="number"],
+    .cms-field select,
+    .cms-field textarea {
+      width: 100%;
+      padding: 4px 6px;
+      border: 2px inset #94a3b8;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 11px;
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    .cms-order-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+    }
+
+    .ver-row {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Modales Win95 */
+    .w95-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      z-index: 9600;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .w95-modal-backdrop.open { display: flex; }
+
+    .w95-dialog {
+      width: 420px;
+      max-width: 96vw;
+      background: #c0c0c0;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.45);
+      padding: 3px;
+    }
+
+    .w95-dialog-body {
+      padding: 14px 12px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 11.5px;
+      color: #111827;
+    }
+
+    .save-toast {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 9800;
+      background: #0f172a;
+      color: #86efac;
+      border: 1.5px solid #22c55e;
+      padding: 7px 12px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+    }
+    .save-toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ==========================================================================
+       12. RESPONSIVE REAL + SIMULADOR DE VISTA CELULAR (390px)
+       ========================================================================== */
+    .phone-status-bar {
+      display: none;
+      background: #0b1118;
+      color: #e2e8f0;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 6px 14px 5px;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .mobile-sidebar-toggle {
+      display: none;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+      background: #2b3d4f;
+      color: #fde68a;
+      border-top: 2px solid #7590ab;
+      border-left: 2px solid #7590ab;
+      border-right: 2px solid #15202b;
+      border-bottom: 2px solid #15202b;
+      padding: 7px 10px;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .sidebar-collapsible {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Marco de celular 390px en escritorio */
+    body.mobile-preview {
+      padding-top: 56px;
+      padding-bottom: 36px;
+    }
+    body.mobile-preview .portal-shell {
+      width: 390px;
+      max-width: calc(100vw - 16px);
+      border-radius: 26px;
+      border: 9px solid #111827;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.82), 0 0 0 2px #475569;
+    }
+    body.mobile-preview .phone-status-bar { display: flex; }
+
+    /* Reglas móviles para simulador body.mobile-preview */
+    body.mobile-preview .portal-body { grid-template-columns: 1fr; }
+    body.mobile-preview .portal-header { padding: 10px 8px 8px; }
+    body.mobile-preview #defaultLogoSvg { width: 205px; }
+    body.mobile-preview #customLogoImg { max-height: 76px; max-width: 240px; }
+    body.mobile-preview .header-subtitle { font-size: 10px; letter-spacing: 0.6px; }
+    body.mobile-preview .header-telemetry-strip {
+      margin-top: 7px;
+      padding: 5px 6px;
+      gap: 4px 7px;
+      font-size: 10px;
+    }
+    body.mobile-preview .telemetry-sep { display: none; }
+    body.mobile-preview .telemetry-alert-badge { font-size: 9.5px; padding: 2px 5px; }
+    body.mobile-preview .ticker-strip { font-size: 10.5px; }
+    body.mobile-preview .portal-sidebar {
+      border-right: none;
+      border-bottom: 2px solid #2b3c4f;
+      padding: 8px;
+      gap: 8px;
+    }
+    body.mobile-preview .mobile-sidebar-toggle { display: flex; }
+    body.mobile-preview .sidebar-collapsible { display: none; }
+    body.mobile-preview .sidebar-collapsible.mobile-open { display: flex; }
+    body.mobile-preview .side-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    body.mobile-preview .side-nav a { padding: 7px 6px; font-size: 10.5px; }
+    body.mobile-preview .side-ads-zone { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    body.mobile-preview .retro-ad-sky,
+    body.mobile-preview .retro-ad-square { min-height: 200px; padding: 7px 5px; }
+    body.mobile-preview .retro-ad-pixel-title { font-size: 14px; }
+    body.mobile-preview .portal-main { padding: 8px; gap: 10px; }
+    body.mobile-preview .map-stage-box { min-height: 280px; }
+    body.mobile-preview .map-viewport { min-height: 230px; }
+    body.mobile-preview .editorial-panel,
+    body.mobile-preview .player-block-panel { padding: 10px; }
+    body.mobile-preview .max-welcome-card { grid-template-columns: 1fr; gap: 10px; padding: 10px; }
+    body.mobile-preview .max-portrait-slot { width: 130px; height: 168px; margin: 0 auto; }
+    body.mobile-preview .carta-sheet { padding: 12px; }
+    body.mobile-preview .carta-layout-grid { grid-template-columns: 1fr; gap: 10px; }
+    body.mobile-preview .antidote-banner { padding: 12px 10px; }
+    body.mobile-preview .antidote-title { font-size: 16px; }
+    body.mobile-preview .antidote-top { grid-template-columns: 1fr; gap: 10px; }
+    body.mobile-preview .electrolyte-grid,
+    body.mobile-preview .contingency-row { grid-template-columns: 1fr; }
+    body.mobile-preview .portal-footer { flex-direction: column; text-align: center; padding: 10px; }
+    body.mobile-preview .retro-badges { justify-content: center; }
+
+    /* Reglas móviles para pantallas reales <= 768px */
+    @media (max-width: 768px) {
+      body { padding: 76px 4px 20px; }
+      .portal-body { grid-template-columns: 1fr; }
+      .portal-header { padding: 10px 8px 8px; }
+      #defaultLogoSvg { width: 205px; }
+      #customLogoImg { max-height: 76px; max-width: 240px; }
+      .header-subtitle { font-size: 10px; letter-spacing: 0.6px; }
+      .header-telemetry-strip { margin-top: 7px; padding: 5px 6px; gap: 4px 7px; font-size: 10px; }
+      .telemetry-sep { display: none; }
+      .telemetry-alert-badge { font-size: 9.5px; padding: 2px 5px; }
+      .portal-sidebar { border-right: none; border-bottom: 2px solid #2b3c4f; padding: 8px; gap: 8px; }
+      .mobile-sidebar-toggle { display: flex; }
+      .sidebar-collapsible { display: none; }
+      .sidebar-collapsible.mobile-open { display: flex; }
+      .side-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+      .side-nav a { padding: 7px 6px; font-size: 10.5px; }
+      .side-ads-zone { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .retro-ad-sky, .retro-ad-square { min-height: 200px; padding: 7px 5px; }
+      .retro-ad-pixel-title { font-size: 14px; }
+      .portal-main { padding: 8px; gap: 10px; }
+      .map-stage-box { min-height: 280px; }
+      .map-viewport { min-height: 230px; }
+      .max-welcome-card { grid-template-columns: 1fr; gap: 10px; padding: 10px; }
+      .max-portrait-slot { width: 130px; height: 168px; margin: 0 auto; }
+      .carta-layout-grid, .antidote-top { grid-template-columns: 1fr; gap: 10px; }
+      .electrolyte-grid, .contingency-row { grid-template-columns: 1fr; }
+      .portal-footer { flex-direction: column; text-align: center; }
+      .retro-badges { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       BARRA ADMINISTRATIVA FLOTANTE
+       ======================================================================== -->
+  <div class="admin-bar">
+    <div class="admin-group">
+      <button id="btnToggleDirectEdit" class="admin-btn" onclick="toggleDirectEdit()">
+        ✏️ Modo Edición Directa: OFF
+      </button>
+      <button id="btnToggleMobilePreview" class="admin-btn" onclick="toggleMobilePreview()">
+        📱 Vista Celular
+      </button>
+      <button class="admin-btn primary" onclick="openCmsDrawer('texts')">
+        🛠️ Panel CMS
+      </button>
+      <button class="admin-btn" onclick="openSaveVersionModal()">
+        💾 Guardar Versión
+      </button>
+      <button id="btnOpenVersions" class="admin-btn" onclick="openCmsDrawer('backup')">
+        🕒 Versiones (0)
+      </button>
+    </div>
+    <div class="admin-group">
+      <div id="dbSyncPill" class="admin-pill">
+        <span>✓</span>
+        <span id="dbSyncLabel">Guardado · --:--:--</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inputs ocultos para carga rápida de gráficas, videos e importación JSON -->
+  <input id="quickFileLogo" type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'logo')" />
+  <input id="quickFileNevera" type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'nevera')" />
+  <input id="quickFileMax" type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'maxPhoto')" />
+  <input id="quickFileMap" type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'customMap')" />
+  <input id="quickFileSideAd1" type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'sideAd1')" />
+  <input id="quickFileSideAd2" type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'sideAd2')" />
+  <input id="quickFileVideo" type="file" accept="video/mp4,video/webm,video/*" style="display:none;" onchange="handleActiveExpedienteVideoUpload(event)" />
+  <input id="importJsonInput" type="file" accept="application/json,.json" style="display:none;" onchange="handleImportJson(event)" />
+
+  <!-- ========================================================================
+       CARCASA PRINCIPAL DEL PORTAL
+       ======================================================================== -->
+  <div class="portal-shell">
+
+    <!-- Barra superior decorativa de teléfono (solo visible en Vista Celular) -->
+    <div class="phone-status-bar">
+      <span>📶 4G · COLOMBIA</span>
+      <span>📱 Vista Celular (390px)</span>
+      <span>🔋 84%</span>
+    </div>
+
+    <!-- CABEZOTE INSTITUCIONAL + FRANJA DE TELEMETRÍA EN VIVO -->
+    <header class="portal-header">
+      <div class="logo-wrap">
+        <svg id="defaultLogoSvg" viewBox="0 0 360 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="La Teoría del Calor">
+          <defs>
+            <linearGradient id="goldRing" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fff099"/>
+              <stop offset="45%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#b45309"/>
+            </linearGradient>
+            <linearGradient id="blueMetal" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#60a5fa"/>
+              <stop offset="32%" stop-color="#1d4ed8"/>
+              <stop offset="70%" stop-color="#0f2976"/>
+              <stop offset="100%" stop-color="#081442"/>
+            </linearGradient>
+          </defs>
+          <g fill="none" stroke="url(#goldRing)" stroke-width="5.5">
+            <circle cx="180" cy="64" r="54"/>
+            <ellipse cx="180" cy="64" rx="28" ry="54"/>
+            <line x1="180" y1="10" x2="180" y2="118"/>
+            <path d="M132 42 Q180 54 228 42"/>
+            <path d="M132 86 Q180 74 228 86"/>
+          </g>
+          <text x="86" y="42" font-family="Impact, Arial Black, sans-serif" font-size="28" font-style="italic" fill="url(#blueMetal)" stroke="#e2e8f0" stroke-width="2">LA</text>
+          <text x="180" y="78" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="48" font-style="italic" fill="url(#blueMetal)" stroke="#f8fafc" stroke-width="2.5">TEORÍA</text>
+          <text x="180" y="110" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="33" font-style="italic" fill="url(#blueMetal)" stroke="#f8fafc" stroke-width="2">DEL CALOR</text>
+          <rect x="44" y="116" width="272" height="7" rx="2" fill="url(#goldRing)" stroke="#78350f" stroke-width="1"/>
+        </svg>
+
+        <img id="customLogoImg" alt="Logo Oficial La Teoría del Calor" />
+        <button class="inline-media-btn" style="top:4px; right:-8px;" onclick="document.getElementById('quickFileLogo').click()">
+          📷 Subir Logo
+        </button>
+      </div>
+      <div class="header-subtitle" data-edit-key="headerSubtitle"></div>
+
+      <!-- Franja de Telemetría Silenciosa en Vivo -->
+      <div class="header-telemetry-strip" aria-label="Telemetría climática en vivo">
+        <span class="telemetry-item">
+          📍 <select id="headerCitySelect" class="telemetry-city-select" onchange="selectCity(this.value, true)" title="Cambiar ciudad manualmente"></select>
+        </span>
+        <span class="telemetry-sep">|</span>
+        <span class="telemetry-item">
+          🌡️ <strong id="hdrTempVal">31°C</strong> <span id="hdrFeelVal" style="color:#cbd5e1;">(Sens. 35°C)</span>
+        </span>
+        <span class="telemetry-sep">|</span>
+        <span class="telemetry-item">
+          💧 HUM <strong id="hdrHumVal">76%</strong>
+        </span>
+        <span class="telemetry-sep">|</span>
+        <span class="telemetry-item">
+          ⚡ Fuga Min. <strong id="hdrLossVal" style="color:#fca5a5;">88%</strong>
+        </span>
+        <span class="telemetry-sep">|</span>
+        <span id="hdrAlertBadge" class="telemetry-alert-badge">⚠️ ALERTA DE DESHIDRATACIÓN</span>
+      </div>
+    </header>
+
+    <!-- MARQUESINA DE ALERTA -->
+    <div class="ticker-strip">
+      <div class="ticker-track" data-edit-key="marquee"></div>
+    </div>
+
+    <!-- CUERPO DEL PORTAL: SIDEBAR IZQUIERDA + 6 BLOQUES INDEPENDIENTES -->
+    <div class="portal-body">
+
+      <!-- BARRA LATERAL IZQUIERDA (MENÚ CORTO + 2 BANNERS RETRO 2000) -->
+      <aside class="portal-sidebar">
+        <button id="mobileSidebarToggleBtn" class="mobile-sidebar-toggle" onclick="toggleMobileSidebar()">
+          <span>☰ Menú y Banners Retro</span>
+          <span id="mobileSidebarArrow">▾</span>
+        </button>
+
+        <div id="sidebarCollapsible" class="sidebar-collapsible">
+          <div>
+            <div class="side-section-title" data-edit-key="sideMenuTitle"></div>
+            <ul class="side-nav">
+              <li><a href="#block-radar" data-edit-key="sideNav1" onclick="closeMobileSidebarIfNeeded()"></a></li>
+              <li><a href="#block-max" data-edit-key="sideNav2" onclick="closeMobileSidebarIfNeeded()"></a></li>
+              <li><a href="#block-player" data-edit-key="sideNav3" onclick="closeMobileSidebarIfNeeded()"></a></li>
+              <li><a href="#block-table" data-edit-key="sideNav4" onclick="closeMobileSidebarIfNeeded()"></a></li>
+              <li><a href="#block-carta" data-edit-key="sideNav5" onclick="closeMobileSidebarIfNeeded()"></a></li>
+              <li><a href="#block-antidoto" data-edit-key="sideNav6" onclick="closeMobileSidebarIfNeeded()"></a></li>
+            </ul>
+          </div>
+
+          <!-- ZONA DE BANNERS PUBLICITARIOS RETRO 2000 -->
+          <div class="side-ads-zone" aria-label="Banners Publicitarios Retro">
+            <div class="side-section-title" data-edit-key="sideAdsTitle"></div>
+
+            <!-- Banner Ad 1: Vertical 160x320 -->
+            <div class="retro-ad-frame">
+              <div class="retro-ad-label">
+                <span>AD 160×320</span>
+                <button class="retro-ad-upload-mini" onclick="document.getElementById('quickFileSideAd1').click()" title="Cargar imagen de banner vertical">📷 Cargar</button>
+              </div>
+              <img id="sideAd1Img" class="retro-ad-img" alt="Banner Publicitario Retro 1" />
+              <div id="sideAd1Default" class="retro-ad-sky">
+                <div style="font-size:9px; font-weight:700; letter-spacing:0.5px; color:#bae6fd;" data-edit-key="ad1Header"></div>
+                <div class="retro-ad-pill">Colombina</div>
+                <div class="retro-ad-pixel-title" data-edit-key="ad1BigTitle"></div>
+                <div class="retro-ad-packs">
+                  <div class="retro-pack-chip" style="background:linear-gradient(135deg,#0ea5e9,#0284c7);">HydraPop</div>
+                  <div class="retro-pack-chip" style="background:linear-gradient(135deg,#9333ea,#6b21a8);">Electrolitos</div>
+                  <div class="retro-pack-chip" style="background:linear-gradient(135deg,#ef4444,#b91c1c);">Bon Bon Bum</div>
+                  <div class="retro-pack-chip" style="background:linear-gradient(135deg,#f59e0b,#b45309);">Nucita</div>
+                </div>
+                <div style="font-size:9.5px; color:#e0f2fe; line-height:1.3;" data-edit-key="ad1Sub"></div>
+                <a href="#block-antidoto" class="retro-ad-cta" data-edit-key="ad1Cta" onclick="closeMobileSidebarIfNeeded()"></a>
+              </div>
+              <div class="retro-ad-foot" data-edit-key="ad1Footer"></div>
+            </div>
+
+            <!-- Banner Ad 2: Cuadrado 160x160 -->
+            <div class="retro-ad-frame">
+              <div class="retro-ad-label">
+                <span>AD 160×160</span>
+                <button class="retro-ad-upload-mini" onclick="document.getElementById('quickFileSideAd2').click()" title="Cargar imagen de banner cuadrado">📷 Cargar</button>
+              </div>
+              <img id="sideAd2Img" class="retro-ad-img" alt="Banner Publicitario Retro 2" />
+              <div id="sideAd2Default" class="retro-ad-square">
+                <div style="background:#000000; color:#fde047; font-family:'Courier New',monospace; font-size:9px; font-weight:700; padding:2px 6px; border:1px solid #fde047;" data-edit-key="ad2Header"></div>
+                <div style="font-family:Impact,'Arial Black',sans-serif; font-size:17px; letter-spacing:0.6px; color:#ffffff; text-shadow:2px 2px 0 #000;" data-edit-key="ad2Title"></div>
+                <div style="font-size:10px; color:#fef08a; line-height:1.3;" data-edit-key="ad2Sub"></div>
+                <a href="#block-antidoto" class="retro-ad-cta" style="font-size:9.5px;" data-edit-key="ad2Cta" onclick="closeMobileSidebarIfNeeded()"></a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- STACK DE 6 BLOQUES COMPLETAMENTE INDEPENDIENTES Y REORDENABLES -->
+      <main id="blocksStack" class="portal-main">
+
+        <!-- ==================================================================
+             BLOQUE 1 (radar): MAPA CARTOGRÁFICO CIENTÍFICO DE COLOMBIA
+             ================================================================== -->
+        <section id="block-radar" data-block="radar" class="block-wrapper">
+          <div class="block-move-bar">
+            <span>📦 Bloque 1: Mapa Cartográfico de Colombia</span>
+            <div class="block-move-actions">
+              <button class="w98-btn" onclick="moveBlockByKey('radar', -1)">↑ Subir</button>
+              <button class="w98-btn" onclick="moveBlockByKey('radar', 1)">↓ Bajar</button>
+              <button class="w98-btn" onclick="toggleBlockVisibility('radar', false)">👁️ Ocultar</button>
+            </div>
+          </div>
+
+          <div class="radar-console">
+            <div class="map-stage-box">
+              <div class="map-topbar">
+                <span id="coordReadout">LAT 04.57° N · LON 74.29° W</span>
+                <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+                  <button id="mapBtnIR" class="map-mode-btn active" onclick="setMapMode('ir')">Infrarrojo</button>
+                  <button id="mapBtnSat" class="map-mode-btn" onclick="setMapMode('sat')">Satélite</button>
+                  <button class="map-mode-btn" onclick="resetColombiaView()">⌖ Reset Zoom</button>
+                </div>
+              </div>
+
+              <div class="map-viewport">
+                <div id="colombiaMap"></div>
+                <canvas id="thermalOverlayCanvas"></canvas>
+                <div id="customMapOverlay">
+                  <img id="customMapImg" alt="Mapa Personalizado" />
+                </div>
+                <button class="inline-media-btn" style="bottom:8px; right:8px;" onclick="document.getElementById('quickFileMap').click()">
+                  📷 Mapa Estático
+                </button>
+              </div>
+
+              <div class="map-caption-bar" data-edit-key="mapCaption"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             BLOQUE 2 (max): MENSAJE DE BIENVENIDA DE MAX HENRÍQUEZ
+             ================================================================== -->
+        <section id="block-max" data-block="max" class="block-wrapper">
+          <div class="block-move-bar">
+            <span>📦 Bloque 2: Mensaje de Bienvenida de Max Henríquez</span>
+            <div class="block-move-actions">
+              <button class="w98-btn" onclick="moveBlockByKey('max', -1)">↑ Subir</button>
+              <button class="w98-btn" onclick="moveBlockByKey('max', 1)">↓ Bajar</button>
+              <button class="w98-btn" onclick="toggleBlockVisibility('max', false)">👁️ Ocultar</button>
+            </div>
+          </div>
+
+          <div class="editorial-panel">
+            <h3 class="ed-heading" data-edit-key="maxWelcomeTitle"></h3>
+            <div class="max-welcome-card">
+              <div class="max-portrait-slot">
+                <svg id="maxPortraitSvg" viewBox="0 0 155 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Max Henríquez">
+                  <rect width="155" height="200" fill="#132c4f"/>
+                  <ellipse cx="77.5" cy="68" rx="31" ry="37" fill="#e5b38c"/>
+                  <path d="M46 58 Q54 22 77.5 22 Q101 22 109 58 Q99 38 77.5 38 Q56 38 46 58 Z" fill="#1e1b18"/>
+                  <circle cx="66" cy="68" r="3" fill="#111"/>
+                  <circle cx="89" cy="68" r="3" fill="#111"/>
+                  <path d="M67 86 Q77.5 92 88 86" stroke="#7c3f2c" stroke-width="2.2" fill="none"/>
+                  <polygon points="14,200 35,124 120,124 141,200" fill="#7c4d32"/>
+                  <polygon points="60,124 95,124 77.5,160" fill="#ffffff"/>
+                  <polygon points="72,128 83,128 86,184 77.5,194 69,184" fill="#4c1d95"/>
+                  <rect x="0" y="160" width="155" height="16" fill="rgba(0,0,0,0.65)"/>
+                  <text x="77.5" y="171" fill="#ffd54f" font-family="Arial,sans-serif" font-size="10" font-weight="700" text-anchor="middle">MAX HENRÍQUEZ</text>
+                </svg>
+                <img id="maxPortraitImg" alt="Retrato de Max Henríquez" />
+                <button class="max-photo-trigger" onclick="document.getElementById('quickFileMax').click()">📷 Cambiar foto</button>
+              </div>
+
+              <div>
+                <p style="margin:0; font-size:12px; line-height:1.62; white-space:pre-line; text-align:justify;" data-edit-key="maxWelcomeBody"></p>
+                <div class="max-signature" data-edit-key="maxWelcomeSig"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             BLOQUE 3 (player): REPRODUCTOR WMP 6.4 (15 EXPEDIENTES)
+             ================================================================== -->
+        <section id="block-player" data-block="player" class="block-wrapper">
+          <div class="block-move-bar">
+            <span>📦 Bloque 3: Reproductor WMP 6.4 (15 Expedientes)</span>
+            <div class="block-move-actions">
+              <button class="w98-btn" onclick="moveBlockByKey('player', -1)">↑ Subir</button>
+              <button class="w98-btn" onclick="moveBlockByKey('player', 1)">↓ Bajar</button>
+              <button class="w98-btn" onclick="toggleBlockVisibility('player', false)">👁️ Ocultar</button>
+            </div>
+          </div>
+
+          <div class="player-block-panel">
+            <h3 class="ed-heading" data-edit-key="playerBlockTitle"></h3>
+            <div class="wmp-center-wrap">
+              <div class="w98-win">
+                <div class="w98-bar">
+                  <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    🎬 <span data-edit-key="wmpBarPrefix"></span> — <span id="wmpActiveCode">EXP-001</span>
+                  </span>
+                  <div class="w98-tbtns">
+                    <button class="w98-tbtn" title="Minimizar">_</button>
+                    <button class="w98-tbtn" title="Maximizar">□</button>
+                    <button class="w98-tbtn" title="Detener" onclick="stopPlayer()">×</button>
+                  </div>
+                </div>
+
+                <div class="wmp-screen">
+                  <video id="wmpVideo" controls playsinline></video>
+                  <div id="wmpPreview" class="crt-broadcast">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <span id="crtRecBadge" style="background:#cc1f1a; padding:1px 6px; font-family:'Courier New',monospace; font-size:10px; font-weight:700;">● REC // EXP-001</span>
+                      <span id="crtStatusBadge" class="crt-status-badge badge-activo">ACTIVO</span>
+                    </div>
+
+                    <div style="margin:auto 0; padding:6px 2px;">
+                      <div id="crtCaseTitle" style="font-size:15px; font-weight:700; color:#5ce1ff; text-transform:uppercase; margin-bottom:5px;"></div>
+                      <div id="crtCaseSummary" style="font-size:11.5px; line-height:1.48; color:#e5eef8;"></div>
+                      <div style="margin-top:8px; font-family:'Courier New',monospace; font-size:10px; color:#fde047;">
+                        FUGA DE ELECTROLITOS: <strong id="crtLossPct">92%</strong>
+                        <div class="crt-loss-bar"><div id="crtLossFill" class="crt-loss-fill" style="width:92%;"></div></div>
+                      </div>
+                    </div>
+
+                    <div class="chyron-bar">
+                      <span data-edit-key="wmpChyronText"></span>
+                      <span id="crtDurBadge" style="background:#000; color:#ffd54f; padding:1px 5px; font-family:'Courier New',monospace;">00:50</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="wmp-controls">
+                  <button class="w98-btn" onclick="stepCase(-1)" title="Expediente anterior">⏮</button>
+                  <button class="w98-btn" onclick="playPlayer()" title="Reproducir">▶</button>
+                  <button class="w98-btn" onclick="pausePlayer()" title="Pausar">⏸</button>
+                  <button class="w98-btn" onclick="stopPlayer()" title="Detener">⏹</button>
+                  <button class="w98-btn" onclick="stepCase(1)" title="Siguiente expediente">⏭</button>
+                  <select id="wmpExpSelect" class="wmp-exp-select" onchange="selectExpediente(Number(this.value))" title="Seleccionar expediente"></select>
+                  <div class="wmp-seek"><div id="wmpSeekFill" class="wmp-seek-fill"></div></div>
+                  <span id="wmpClock" class="wmp-clock">00:00 / 00:50</span>
+                  <button class="w98-btn" onclick="document.getElementById('quickFileVideo').click()" title="Subir archivo .MP4 o .WEBM">🎬 Subir .MP4</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             BLOQUE 4 (table): TABLA "SITUACIÓN ACTUAL"
+             ================================================================== -->
+        <section id="block-table" data-block="table" class="block-wrapper">
+          <div class="block-move-bar">
+            <span>📦 Bloque 4: Tabla Situación Actual (11 Ciudades)</span>
+            <div class="block-move-actions">
+              <button class="w98-btn" onclick="moveBlockByKey('table', -1)">↑ Subir</button>
+              <button class="w98-btn" onclick="moveBlockByKey('table', 1)">↓ Bajar</button>
+              <button class="w98-btn" onclick="toggleBlockVisibility('table', false)">👁️ Ocultar</button>
+            </div>
+          </div>
+
+          <div class="table-box">
+            <div class="table-header-bar">
+              <span data-edit-key="tableTitle"></span>
+              <span style="font-size:10px; font-weight:400; color:#dbeafe;" data-edit-key="tableHint"></span>
+            </div>
+            <div class="table-scroll">
+              <table class="situacion-table">
+                <thead>
+                  <tr>
+                    <th data-edit-key="thCity"></th>
+                    <th data-edit-key="thTemp"></th>
+                    <th data-edit-key="thFeel"></th>
+                    <th data-edit-key="thHum"></th>
+                    <th data-edit-key="thLoss"></th>
+                    <th data-edit-key="thStatus"></th>
+                  </tr>
+                </thead>
+                <tbody id="situacionTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             BLOQUE 5 (carta): HOJA FAX "CARTA ABIERTA A LA EMISORA EL SOL"
+             ================================================================== -->
+        <section id="block-carta" data-block="carta" class="block-wrapper">
+          <div class="block-move-bar">
+            <span>📦 Bloque 5: Carta Abierta a la Emisora El Sol</span>
+            <div class="block-move-actions">
+              <button class="w98-btn" onclick="moveBlockByKey('carta', -1)">↑ Subir</button>
+              <button class="w98-btn" onclick="moveBlockByKey('carta', 1)">↓ Bajar</button>
+              <button class="w98-btn" onclick="toggleBlockVisibility('carta', false)">👁️ Ocultar</button>
+            </div>
+          </div>
+
+          <div class="carta-sheet">
+            <div class="carta-header-flex">
+              <h3 class="carta-title" data-edit-key="cartaTitle"></h3>
+              <div class="stamp-red" data-edit-key="cartaStamp"></div>
+            </div>
+
+            <div class="carta-layout-grid">
+              <div>
+                <div class="carta-body" data-edit-key="cartaBody"></div>
+                <div class="carta-sig" data-edit-key="cartaSignature"></div>
+              </div>
+
+              <!-- Calculadora Interactiva de Sintonía -->
+              <div class="sol-calc-box">
+                <div style="font-weight:700; color:#0f294a;" data-edit-key="calcTitle"></div>
+                <div class="sol-calc-row">
+                  <span style="font-size:10px; min-width:74px;" data-edit-key="calcHoursLabel"></span>
+                  <input id="solHoursSlider" type="range" min="1" max="8" value="3" oninput="updateSolCalc()" />
+                  <strong id="solHoursVal" style="font-size:11px; min-width:26px; text-align:right;">3h</strong>
+                </div>
+                <div class="sol-calc-row">
+                  <span style="font-size:10px; min-width:74px;" data-edit-key="calcIntLabel"></span>
+                  <input id="solIntensitySlider" type="range" min="1" max="3" value="2" oninput="updateSolCalc()" />
+                  <strong id="solIntVal" style="font-size:10.5px; min-width:44px; text-align:right;">Media</strong>
+                </div>
+                <div class="sol-calc-readout">
+                  <div><span data-edit-key="calcOutLoss"></span> <strong id="solLossVal" style="color:#ff5252;">54%</strong></div>
+                  <div><span data-edit-key="calcOutDose"></span> <strong id="solDoseVal" style="color:#5ce1ff;">2 HydraPop</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             BLOQUE 6 (antidoto): EL ANTÍDOTO HYDRAPOP & LA NEVERA AZUL (-24°C)
+             ================================================================== -->
+        <section id="block-antidoto" data-block="antidoto" class="block-wrapper">
+          <div class="block-move-bar">
+            <span>📦 Bloque 6: El Antídoto HydraPop &amp; La Nevera Azul</span>
+            <div class="block-move-actions">
+              <button class="w98-btn" onclick="moveBlockByKey('antidoto', -1)">↑ Subir</button>
+              <button class="w98-btn" onclick="moveBlockByKey('antidoto', 1)">↓ Bajar</button>
+              <button class="w98-btn" onclick="toggleBlockVisibility('antidoto', false)">👁️ Ocultar</button>
+            </div>
+          </div>
+
+          <div class="antidote-banner">
+            <div class="antidote-top">
+              <div>
+                <h3 class="antidote-title" data-edit-key="antidoteTitle"></h3>
+                <p style="margin:0 0 8px; font-size:12px; color:#e0f2fe;" data-edit-key="antidotePitch"></p>
+
+                <div class="electrolyte-grid">
+                  <div class="elec-card">
+                    <span class="elec-sym">K</span><strong data-edit-key="elec1Name"></strong><br/>
+                    <span style="color:#dbeafe;" data-edit-key="elec1Desc"></span>
+                  </div>
+                  <div class="elec-card">
+                    <span class="elec-sym">Na</span><strong data-edit-key="elec2Name"></strong><br/>
+                    <span style="color:#dbeafe;" data-edit-key="elec2Desc"></span>
+                  </div>
+                  <div class="elec-card">
+                    <span class="elec-sym">Mg</span><strong data-edit-key="elec3Name"></strong><br/>
+                    <span style="color:#dbeafe;" data-edit-key="elec3Desc"></span>
+                  </div>
+                  <div class="elec-card">
+                    <span class="elec-sym">Ca</span><strong data-edit-key="elec4Name"></strong><br/>
+                    <span style="color:#dbeafe;" data-edit-key="elec4Desc"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Foto de La Nevera Azul (-24°C) -->
+              <div class="nevera-slot">
+                <svg id="neveraDefaultSvg" viewBox="0 0 260 175" width="100%" height="165" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="La Nevera Azul de Colombina">
+                  <rect x="20" y="34" width="220" height="118" rx="8" fill="#003bd1" stroke="#93c5fd" stroke-width="3"/>
+                  <polygon points="28,34 232,34 218,12 42,12" fill="#60a5fa" fill-opacity="0.45" stroke="#bfdbfe" stroke-width="2"/>
+                  <line x1="130" y1="12" x2="130" y2="34" stroke="#ffffff" stroke-width="2"/>
+                  <rect x="52" y="54" width="120" height="28" rx="14" fill="#001d6e" stroke="#ffffff" stroke-width="2"/>
+                  <text x="112" y="73" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="900" font-style="italic" fill="#ffffff">Colombina</text>
+                  <text x="112" y="102" text-anchor="middle" font-family="Tahoma, sans-serif" font-size="11" font-weight="700" fill="#fde047">LA NEVERA AZUL</text>
+                  <text x="112" y="120" text-anchor="middle" font-family="Tahoma, sans-serif" font-size="9.5" fill="#dbeafe">EXIGE AQUÍ TU HYDRAPOP</text>
+                  <rect x="44" y="152" width="14" height="10" rx="2" fill="#1e293b"/>
+                  <rect x="202" y="152" width="14" height="10" rx="2" fill="#1e293b"/>
+                </svg>
+                <img id="neveraImg" alt="La Nevera Azul de Colombina" />
+                <div class="temp-led-badge">-24°C</div>
+                <button class="inline-media-btn" style="top:8px; right:8px;" onclick="document.getElementById('quickFileNevera').click()">
+                  📷 Foto Nevera
+                </button>
+              </div>
+            </div>
+
+            <div class="contingency-row">
+              <div>
+                <strong style="color:#ffd54f;" data-edit-key="cont1Title"></strong><br/>
+                <span data-edit-key="cont1Desc"></span>
+              </div>
+              <div>
+                <strong style="color:#ffd54f;" data-edit-key="cont2Title"></strong><br/>
+                <span data-edit-key="cont2Desc"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- PIE DE PÁGINA RETRO 2001 -->
+    <footer class="portal-footer">
+      <div>
+        <strong data-edit-key="footerCopy"></strong><br/>
+        <span style="color:#475569;" data-edit-key="footerNote"></span>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span style="font-weight:700;" data-edit-key="counterLabel"></span>
+        <span class="led-counter" data-edit-key="counterValue"></span>
+        <button class="w98-btn" onclick="openFanTrapModal()">
+          🌀 <span data-edit-key="fanBtnLabel"></span>
+        </button>
+      </div>
+
+      <div class="retro-badges">
+        <span class="retro-badge" data-edit-key="badge1"></span>
+        <span class="retro-badge" data-edit-key="badge2"></span>
+        <span class="retro-badge" data-edit-key="badge3"></span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ========================================================================
+       PANEL LATERAL CMS (5 PESTAÑAS)
+       ======================================================================== -->
+  <aside id="cmsDrawer" class="cms-drawer" aria-label="Panel CMS Completo">
+    <div class="cms-head">
+      <span>🛠️ Panel CMS — La Teoría del Calor</span>
+      <button class="w98-tbtn" onclick="closeCmsDrawer()" title="Cerrar">×</button>
+    </div>
+    <div class="cms-tabs">
+      <button id="cmsTabBtn-texts" class="cms-tab-btn active" onclick="switchCmsTab('texts')">1. Textos</button>
+      <button id="cmsTabBtn-exp" class="cms-tab-btn" onclick="switchCmsTab('exp')">2. Expedientes</button>
+      <button id="cmsTabBtn-media" class="cms-tab-btn" onclick="switchCmsTab('media')">3. Gráficas</button>
+      <button id="cmsTabBtn-order" class="cms-tab-btn" onclick="switchCmsTab('order')">4. Orden (6)</button>
+      <button id="cmsTabBtn-backup" class="cms-tab-btn" onclick="switchCmsTab('backup')">5. Versiones</button>
+    </div>
+    <div id="cmsBody" class="cms-body"></div>
+  </aside>
+
+  <!-- MODAL TRAMPA WINDOWS 95: "ENCENDER VENTILADOR" -->
+  <div id="fanModal" class="w95-modal-backdrop" onclick="if(event.target===this) closeModal('fanModal')">
+    <div class="w95-dialog">
+      <div class="w98-bar">
+        <span>⚠️ Error Térmico 404 — Advertencia de Max</span>
+        <button class="w98-tbtn" onclick="closeModal('fanModal')">×</button>
+      </div>
+      <div class="w95-dialog-body">
+        <div style="display:flex; gap:12px; align-items:flex-start;">
+          <div style="font-size:32px; line-height:1;">🛑</div>
+          <div>
+            <strong style="color:#b91c1c;">ERROR TÉRMICO 404</strong>
+            <p style="margin:6px 0 0;">
+              Una cosa es refrescar y otra muy distinta es reponer. Pararse frente a un ventilador no devuelve los electrolitos perdidos. <strong>Busque la Nevera Azul.</strong>
+            </p>
+          </div>
+        </div>
+        <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
+          <button class="w98-btn" onclick="closeModal('fanModal')">Aceptar</button>
+          <button class="w98-btn" onclick="closeModal('fanModal'); document.getElementById('block-antidoto').scrollIntoView({behavior:'smooth'});">
+            ❄️ Ir a La Nevera Azul
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL GUARDAR NUEVA VERSIÓN RESTAURABLE -->
+  <div id="saveVersionModal" class="w95-modal-backdrop" onclick="if(event.target===this) closeModal('saveVersionModal')">
+    <div class="w95-dialog">
+      <div class="w98-bar">
+        <span>💾 Guardar Versión Restaurable</span>
+        <button class="w98-tbtn" onclick="closeModal('saveVersionModal')">×</button>
+      </div>
+      <div class="w95-dialog-body">
+        <p style="margin:0 0 8px;">Guarda una copia completa de tus textos, expedientes y orden de bloques en IndexedDB para restaurarla cuando necesites.</p>
+        <div class="cms-field" style="margin-bottom:8px;">
+          <label for="versionNameInput">Nombre de la versión:</label>
+          <input id="versionNameInput" type="text" placeholder="Ej: Textos aprobados v1" />
+        </div>
+        <div class="cms-field">
+          <label for="versionNoteInput">Nota opcional:</label>
+          <input id="versionNoteInput" type="text" placeholder="Ej: Antes de reordenar bloques" />
+        </div>
+        <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
+          <button class="w98-btn" onclick="closeModal('saveVersionModal')">Cancelar</button>
+          <button class="w98-btn" onclick="confirmSaveNamedVersion()">💾 Guardar Versión</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL GENÉRICO DE CONFIRMACIÓN -->
+  <div id="confirmModal" class="w95-modal-backdrop" onclick="if(event.target===this) closeModal('confirmModal')">
+    <div class="w95-dialog">
+      <div class="w98-bar">
+        <span id="confirmModalTitle">Confirmar acción</span>
+        <button class="w98-tbtn" onclick="closeModal('confirmModal')">×</button>
+      </div>
+      <div class="w95-dialog-body">
+        <p id="confirmModalMsg" style="margin:0 0 12px;"></p>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="w98-btn" onclick="closeModal('confirmModal')">Cancelar</button>
+          <button id="confirmModalOkBtn" class="w98-btn">Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de notificaciones -->
+  <div id="saveToast" class="save-toast">✓ Cambios guardados</div>
+
+  <!-- ========================================================================
+       LÓGICA DEL PORTAL: CARTOGRAFÍA, OPEN-METEO, CMS E INDEXEDDB
+       ======================================================================== -->
+  <script>
+    /* ------------------------------------------------------------------------
+       A. 11 ESTACIONES METEOROLÓGICAS REALES DE COLOMBIA (CON FALLBACK)
+       ------------------------------------------------------------------------ */
+    const COLOMBIA_CITIES = [
+      { id: "cali", name: "Cali", lat: 3.4516, lon: -76.5320, temp: 31, hum: 76, feel: 35, rainProb: 68 },
+      { id: "barranquilla", name: "Barranquilla", lat: 10.9685, lon: -74.7813, temp: 34, hum: 81, feel: 40, rainProb: 35 },
+      { id: "medellin", name: "Medellín", lat: 6.2442, lon: -75.5812, temp: 28, hum: 68, feel: 30, rainProb: 55 },
+      { id: "bogota", name: "Bogotá", lat: 4.7110, lon: -74.0721, temp: 19, hum: 62, feel: 20, rainProb: 45 },
+      { id: "cartagena", name: "Cartagena", lat: 10.3910, lon: -75.4794, temp: 33, hum: 84, feel: 41, rainProb: 40 },
+      { id: "bucaramanga", name: "Bucaramanga", lat: 7.1193, lon: -73.1227, temp: 29, hum: 72, feel: 33, rainProb: 50 },
+      { id: "santamarta", name: "Santa Marta", lat: 11.2408, lon: -74.1990, temp: 34, hum: 78, feel: 39, rainProb: 25 },
+      { id: "pereira", name: "Pereira", lat: 4.8133, lon: -75.6961, temp: 27, hum: 75, feel: 30, rainProb: 60 },
+      { id: "cucuta", name: "Cúcuta", lat: 7.8939, lon: -72.5078, temp: 35, hum: 66, feel: 39, rainProb: 20 },
+      { id: "monteria", name: "Montería", lat: 8.7479, lon: -75.8814, temp: 35, hum: 79, feel: 42, rainProb: 45 },
+      { id: "villavicencio", name: "Villavicencio", lat: 4.1420, lon: -73.6266, temp: 31, hum: 77, feel: 36, rainProb: 65 }
+    ];
+
+    /* Polígono GeoJSON preciso de respaldo de Colombia (La Guajira, Caribe, Pacífico, Trapecio Amazónico y Orinoquía) */
+    const FALLBACK_COLOMBIA_GEOJSON = {
+      type: "Feature",
+      id: "170",
+      properties: { name: "Colombia" },
+      geometry: {
+        type: "Polygon",
+        coordinates: [[
+          [-71.68, 12.46], [-71.15, 11.88], [-71.33, 11.65], [-72.00, 11.20], [-72.88, 10.65],
+          [-73.02, 9.75], [-72.65, 9.10], [-72.20, 8.20], [-72.42, 7.35], [-70.70, 7.05],
+          [-69.50, 6.20], [-67.45, 6.20], [-67.85, 4.95], [-67.10, 3.30], [-66.85, 1.25],
+          [-69.85, 1.05], [-69.45, -1.05], [-69.95, -4.22], [-70.35, -3.75], [-71.65, -2.20],
+          [-73.95, -0.35], [-75.25, -0.10], [-76.85, 0.35], [-77.85, 0.85], [-78.85, 1.45],
+          [-78.15, 2.65], [-77.35, 3.90], [-77.45, 5.55], [-77.85, 7.20], [-77.35, 8.65],
+          [-76.15, 8.95], [-75.55, 10.45], [-74.80, 11.05], [-74.20, 11.28], [-73.25, 11.30],
+          [-72.20, 12.15], [-71.68, 12.46]
+        ]]
+      }
+    };
+
+    /* ------------------------------------------------------------------------
+       B. LOS 15 EXPEDIENTES OFICIALES DE LA CAMPAÑA
+       ------------------------------------------------------------------------ */
+    const DEFAULT_EXPEDIENTES = [
+      { code: "EXP-001", folder: "A", status: "ACTIVO", duration: "00:50", loss: 92, title: "La Paradoja del Sol de Lluvia", summary: "Nubarrón + radiación fuerte que convierte la calle en una olla a presión y le roba electrolitos." },
+      { code: "EXP-002", folder: "A", status: "ACTIVO", duration: "00:50", loss: 88, title: "El Efecto Sellado", summary: "Millones de glándulas conspiran para fusionar la camisa con su piel creando cuencas hidrográficas." },
+      { code: "EXP-003", folder: "A", status: "PRÓXIMAMENTE", duration: "00:50", loss: 78, title: "La Estufa Nocturna", summary: "Paredes que liberan el calor del día y obligan a sacar una pierna fuera de la cobija." },
+      { code: "EXP-004", folder: "A", status: "PRÓXIMAMENTE", duration: "00:50", loss: 84, title: "El Efecto Lupa", summary: "Cielo nublado engañoso que desvía la radiación directo a sus brazos como un láser." },
+      { code: "EXP-005", folder: "A", status: "CLASIFICADO", duration: "00:50", loss: 80, title: "Informe Especial #5 (En Investigación)", summary: "Fenómeno atmosférico bajo observación científica desde Los Alpes." },
+      { code: "EXP-006", folder: "B", status: "PRÓXIMAMENTE", duration: "00:10", loss: 86, title: "El Calor Estacionario", summary: "Autos parqueados al sol convertidos en freidoras de aire con llantas." },
+      { code: "EXP-007", folder: "B", status: "PRÓXIMAMENTE", duration: "00:10", loss: 82, title: "El Efecto Espejismo", summary: "El pavimento hirviendo proyecta charcos falsos al mediodía para burlarse de su sed." },
+      { code: "EXP-008", folder: "B", status: "PRÓXIMAMENTE", duration: "00:10", loss: 74, title: "La Golden Hour", summary: "Ese término aesthetic solo significa que el sol lo hornea en horizontal." },
+      { code: "EXP-009", folder: "B", status: "PRÓXIMAMENTE", duration: "00:10", loss: 79, title: "Comer Caliente", summary: "Choque térmico al almorzar sopa a 30 grados en pleno bochorno." },
+      { code: "EXP-010", folder: "B", status: "PRÓXIMAMENTE", duration: "00:10", loss: 76, title: "Tomar Café en el Sol", summary: "El mito del tinto bajo el sol que exprime su termostato y sus minerales." },
+      { code: "EXP-011", folder: "B", status: "PRÓXIMAMENTE", duration: "00:10", loss: 89, title: "El Calor Humano", summary: "Filas, ascensores y busetas convertidos en jaulas térmicas de radiadores humanos." },
+      { code: "EXP-012", folder: "B", status: "PRÓXIMAMENTE", duration: "00:10", loss: 70, title: "La Ley de Fusión Acelerada", summary: "La carrera contra el sol con una Paleta Bon Bon Bum de la Nevera Azul." },
+      { code: "EXP-013", folder: "B", status: "PRÓXIMAMENTE", duration: "00:10", loss: 72, title: "El Premio de la Nucita", summary: "Protocolo de indulgencia con Cono Nucita cuando el estrés térmico le funde los cables." },
+      { code: "EXP-014", folder: "B", status: "CLASIFICADO", duration: "00:10", loss: 68, title: "Alerta Flash #14 (Clasificado)", summary: "Señal en construcción — Próximo estreno de temporada." },
+      { code: "EXP-015", folder: "B", status: "CLASIFICADO", duration: "00:10", loss: 65, title: "Alerta Flash #15 (Clasificado)", summary: "Señal en construcción — Próximo estreno de temporada." }
+    ];
+
+    const VALID_BLOCK_IDS = ["radar", "max", "player", "table", "carta", "antidoto"];
+
+    /* ------------------------------------------------------------------------
+       C. ESTADO INICIAL COMPLETO (100% EDITABLE)
+       ------------------------------------------------------------------------ */
+    const DEFAULT_STATE = {
+      order: [...VALID_BLOCK_IDS],
+      visible: { radar: true, max: true, player: true, table: true, carta: true, antidoto: true },
+      activeCityId: "cali",
+      mapMode: "ir",
+      logoRemoveWhite: true,
+      expedientes: DEFAULT_EXPEDIENTES,
+      texts: {
+        headerSubtitle: "SISTEMA NACIONAL DE MONITOREO DEL BOCHORNO",
+        marquee: "⚠️ ALERTA DE DESHIDRATACIÓN NACIONAL: Una cosa es refrescar y otra muy distinta es reponer — Busque la Nevera Azul de Colombina y exija su ¡HydraPop! (Potasio, Sodio, Magnesio y Calcio) — Reportando en vivo desde Los Alpes.",
+        sideMenuTitle: "Menú del Portal",
+        sideNav1: "Mapa de Colombia",
+        sideNav2: "Mensaje de Max",
+        sideNav3: "15 Expedientes",
+        sideNav4: "Situación Actual",
+        sideNav5: "Carta a El Sol",
+        sideNav6: "La Nevera Azul",
+        sideAdsTitle: "Publicidad Retro 2000",
+        ad1Header: "PORTAFOLIO OFICIAL",
+        ad1BigTitle: "LA NEVERA AZUL",
+        ad1Sub: "HydraPop · Bon Bon Bum · Nucita — ¡Repón tus electrolitos!",
+        ad1Cta: "¡EXÍGELA YA!",
+        ad1Footer: "Optimizada para Netscape 4.0",
+        ad2Header: "ALERTA TÉRMICA",
+        ad2Title: "NUEVA HYDRAPOP",
+        ad2Sub: "Repone 4 electrolitos: K · Na · Mg · Ca",
+        ad2Cta: "VER ANTÍDOTO »",
+        mapCaption: "Zonas de deshidratación masiva — Cartografía Científica Colombia",
+        maxWelcomeTitle: "MENSAJE DE BIENVENIDA DE MAX HENRÍQUEZ",
+        maxWelcomeBody: "«Saludos, ciudadanos asoleados de Colombia.\n\nLlevo más de cuatro décadas vigilando el cielo, analizando nubes y advirtiéndoles cuándo sacar la sombrilla. Pero la meteorología tradicional ha ignorado el verdadero peligro: el bochorno de la calle.\n\nExplore los 15 expedientes clasificados, consulte el mapa en tiempo real y no se deje cocinar por la radiación. El sol no perdona, pero nosotros tenemos los datos.»",
+        maxWelcomeSig: "Reportó para ustedes desde Los Alpes — Max Henríquez",
+        playerBlockTitle: "REPRODUCTOR OFICIAL — 15 EXPEDIENTES CLASIFICADOS",
+        wmpBarPrefix: "Windows Media Player 6.4",
+        wmpChyronText: "MAX HENRÍQUEZ · LA TEORÍA DEL CALOR",
+        tableTitle: "SITUACIÓN ACTUAL — RED DE ESTACIONES COLOMBIA",
+        tableHint: "Haz clic en una ciudad para enfocar el mapa",
+        thCity: "Ciudad",
+        thTemp: "Temp °C",
+        thFeel: "Sensación °C",
+        thHum: "Humedad %",
+        thLoss: "Fuga Minerales %",
+        thStatus: "Estado / Alerta",
+        cartaStamp: "EN DEBATE EN EL SOLAR",
+        cartaTitle: "CARTA ABIERTA A LA EMISORA EL SOL",
+        cartaBody: "Estimados señores de El Sol:\n\nDespués de cuatro décadas estudiando la atmósfera, me topé con una anomalía que la ciencia ha ignorado: ustedes. ¿Han calculado el impacto térmico de llevar 20 años diciéndole a millones de personas «asoléate que te conviene»?\n\nAl colombiano le alegra la vida asolearse con su música, pero la termodinámica no perdona: el cuerpo exuda minerales y exige compensación térmica directa al paladar. Confírmenme las coordenadas de su cabina para llevarles la solución.",
+        cartaSignature: "Atentamente, desde Los Alpes — Max Henríquez",
+        calcTitle: "📻 Calculadora de Sintonía El Sol",
+        calcHoursLabel: "Horas al sol:",
+        calcIntLabel: "Intensidad:",
+        calcOutLoss: "Fuga estimada:",
+        calcOutDose: "Recomendación:",
+        antidoteTitle: "EL ANTÍDOTO OFICIAL: HYDRAPOP DE COLOMBINA",
+        antidotePitch: "La física es implacable: una cosa es refrescar y otra muy distinta es reponer. Busque la Nevera Azul de Colombina (-24°C) y exija su ¡HydraPop!, la paleta congelada formulada con los 4 electrolitos vitales que el sudor le roba:",
+        elec1Name: "POTASIO",
+        elec1Desc: "Mantiene sus músculos activos y previene calambres del bochorno.",
+        elec2Name: "SODIO",
+        elec2Desc: "Regulador maestro del equilibrio hídrico en su organismo.",
+        elec3Name: "MAGNESIO",
+        elec3Desc: "Combate la fatiga y mantiene su energía bajo el rayo del sol.",
+        elec4Name: "CALCIO",
+        elec4Desc: "Sostiene la respuesta normal de su sistema nervioso y muscular.",
+        cont1Title: "🍭 Contra la Fusión Acelerada — Paleta Bon Bon Bum",
+        cont1Desc: "Cuando el sol intenta derretirlo todo antes de tiempo, gánele al bochorno y reinicie su clima.",
+        cont2Title: "🍦 Contra la Calentura Laboral — Cono Nucita",
+        cont2Desc: "Si el asfalto hirviendo o una reunión eterna le fundieron los cables, reinicie su cerebro con el premio exacto.",
+        footerCopy: "La Teoría del Calor v2.5 — © 1999–2026 Max Henríquez & Helados Colombina",
+        footerNote: "Una cosa es refrescar y otra muy distinta es reponer. Reportando desde Los Alpes.",
+        counterLabel: "VISITANTE DESHIDRATADO Nº:",
+        counterValue: "0048291",
+        fanBtnLabel: "Encender Ventilador",
+        badge1: "Netscape 4.0 Ready",
+        badge2: "CRT 800×600",
+        badge3: "Certificado Los Alpes"
+      }
+    };
+
+    /* ------------------------------------------------------------------------
+       D. VARIABLES GLOBALES DE RUNTIME
+       ------------------------------------------------------------------------ */
+    const DB_NAME = "TeoriaDelCalorCMS_DB";
+    const DB_VERSION = 2;
+    const LS_STATE_KEY = "teoria_calor_cms_state_v7";
+
+    let dbInstance = null;
+    let state = deepClone(DEFAULT_STATE);
+    let versionsList = [];
+    let mediaRegistry = {}; // { id: { name, type, size, updatedAt, blob, objectUrl } }
+    let directEditMode = false;
+    let mobilePreviewMode = false;
+    let cmsTab = "texts";
+    let activeExpIdx = 0;
+    let liveWeatherByCity = {};
+    let autoSaveTimer = null;
+    let wmpSimInterval = null;
+    let wmpSimSec = 0;
+
+    // Cartografía Leaflet + TopoJSON
+    let leafletMap = null;
+    let tileLayerIR = null;
+    let tileLayerSat = null;
+    let borderGeoLayer = null;
+    let weatherIconGroup = null;
+    let cityMarkerMap = {};
+    let colombiaGeoFeature = FALLBACK_COLOMBIA_GEOJSON;
+    let radarAngle = 0;
+
+    /* ------------------------------------------------------------------------
+       E. UTILIDADES BÁSICAS
+       ------------------------------------------------------------------------ */
+    function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatMB(bytes) {
+      if (!bytes) return "0.00 MB";
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function nowTimeStr() {
+      return new Date().toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function showSaveToast(msg) {
+      const el = document.getElementById("saveToast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2500);
+    }
+
+    function setSyncPill(text, ok = true) {
+      const lbl = document.getElementById("dbSyncLabel");
+      const pill = document.getElementById("dbSyncPill");
+      if (lbl) lbl.textContent = text;
+      if (pill) pill.style.color = ok ? "#86efac" : "#fde047";
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("open");
+    }
+
+    function openFanTrapModal() {
+      const el = document.getElementById("fanModal");
+      if (el) el.classList.add("open");
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      const t = document.getElementById("confirmModalTitle");
+      const m = document.getElementById("confirmModalMsg");
+      const okBtn = document.getElementById("confirmModalOkBtn");
+      if (t) t.textContent = title;
+      if (m) m.textContent = message;
+      if (okBtn) {
+        okBtn.onclick = () => {
+          closeModal("confirmModal");
+          if (typeof onConfirm === "function") onConfirm();
+        };
+      }
+      const modal = document.getElementById("confirmModal");
+      if (modal) modal.classList.add("open");
+    }
+
+    /* ------------------------------------------------------------------------
+       F. PERSISTENCIA INDEXEDDB + LOCALSTORAGE (SOLO JSON LIGERO) + VERSIONES
+       ------------------------------------------------------------------------ */
+    function openDB() {
+      return new Promise((resolve) => {
+        try {
+          if (typeof indexedDB === "undefined") return resolve(null);
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains("appState")) db.createObjectStore("appState");
+            if (!db.objectStoreNames.contains("mediaFiles")) db.createObjectStore("mediaFiles");
+            if (!db.objectStoreNames.contains("versions")) db.createObjectStore("versions");
+          };
+          req.onsuccess = (e) => {
+            dbInstance = e.target.result;
+            resolve(dbInstance);
+          };
+          req.onerror = () => resolve(null);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    function idbPut(storeName, key, val) {
+      return new Promise((resolve) => {
+        if (!dbInstance) return resolve(false);
+        try {
+          const tx = dbInstance.transaction(storeName, "readwrite");
+          tx.objectStore(storeName).put(val, key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (err) {
+          resolve(false);
+        }
+      });
+    }
+
+    function idbGet(storeName, key) {
+      return new Promise((resolve) => {
+        if (!dbInstance) return resolve(null);
+        try {
+          const tx = dbInstance.transaction(storeName, "readonly");
+          const req = tx.objectStore(storeName).get(key);
+          req.onsuccess = () => resolve(req.result ?? null);
+          req.onerror = () => resolve(null);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    function idbGetAllEntries(storeName) {
+      return new Promise((resolve) => {
+        if (!dbInstance) return resolve([]);
+        try {
+          const tx = dbInstance.transaction(storeName, "readonly");
+          const store = tx.objectStore(storeName);
+          const out = [];
+          const req = store.openCursor();
+          req.onsuccess = (e) => {
+            const cursor = e.target.result;
+            if (cursor) {
+              out.push([cursor.key, cursor.value]);
+              cursor.continue();
+            } else {
+              resolve(out);
+            }
+          };
+          req.onerror = () => resolve([]);
+        } catch (err) {
+          resolve([]);
+        }
+      });
+    }
+
+    function idbDelete(storeName, key) {
+      return new Promise((resolve) => {
+        if (!dbInstance) return resolve(false);
+        try {
+          const tx = dbInstance.transaction(storeName, "readwrite");
+          tx.objectStore(storeName).delete(key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (err) {
+          resolve(false);
+        }
+      });
+    }
+
+    /* Sanea cualquier estado restaurado para ignorar bloques obsoletos (ej. "marco", "editorial", "data") */
+    function sanitizeState(incoming) {
+      const merged = deepClone(DEFAULT_STATE);
+      if (!incoming || typeof incoming !== "object") return merged;
+
+      if (Array.isArray(incoming.order) && incoming.order.length > 0) {
+        const mapped = [];
+        incoming.order.forEach((rawKey) => {
+          const k = rawKey === "antidote" ? "antidoto" : rawKey;
+          if (VALID_BLOCK_IDS.includes(k) && !mapped.includes(k)) mapped.push(k);
+        });
+        VALID_BLOCK_IDS.forEach((k) => { if (!mapped.includes(k)) mapped.push(k); });
+        merged.order = mapped;
+      }
+
+      if (incoming.visible && typeof incoming.visible === "object") {
+        VALID_BLOCK_IDS.forEach((k) => {
+          const legacyVal = k === "antidoto" ? incoming.visible.antidote : undefined;
+          const val = typeof incoming.visible[k] === "boolean" ? incoming.visible[k] : legacyVal;
+          if (typeof val === "boolean") merged.visible[k] = val;
+        });
+      }
+
+      if (incoming.activeCityId && COLOMBIA_CITIES.some((c) => c.id === incoming.activeCityId)) {
+        merged.activeCityId = incoming.activeCityId;
+      }
+      if (incoming.mapMode === "ir" || incoming.mapMode === "sat") {
+        merged.mapMode = incoming.mapMode;
+      }
+      if (typeof incoming.logoRemoveWhite === "boolean") {
+        merged.logoRemoveWhite = incoming.logoRemoveWhite;
+      }
+      if (Array.isArray(incoming.expedientes) && incoming.expedientes.length > 0) {
+        merged.expedientes = incoming.expedientes.map((e, i) => ({
+          code: e.code || `EXP-${String(i + 1).padStart(3, "0")}`,
+          folder: e.folder === "B" ? "B" : "A",
+          status: e.status || "PRÓXIMAMENTE",
+          duration: e.duration || (e.folder === "B" ? "00:10" : "00:50"),
+          loss: Number(e.loss) || 80,
+          title: e.title || `Expediente ${i + 1}`,
+          summary: e.summary || e.script || ""
+        }));
+      }
+      if (incoming.texts && typeof incoming.texts === "object") {
+        Object.keys(merged.texts).forEach((k) => {
+          if (typeof incoming.texts[k] === "string") merged.texts[k] = incoming.texts[k];
+        });
+      }
+      return merged;
+    }
+
+    async function persistStateNow(silent = false) {
+      try {
+        localStorage.setItem(LS_STATE_KEY, JSON.stringify({ state, savedAt: Date.now() }));
+      } catch (e) { /* Silencioso en navegación privada */ }
+      await idbPut("appState", "current", state);
+      setSyncPill(`Guardado · ${nowTimeStr()}`, true);
+      if (!silent) showSaveToast("✓ Cambios guardados automáticamente");
+    }
+
+    function scheduleAutoSave() {
+      setSyncPill("Guardando...", false);
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => persistStateNow(true), 350);
+    }
+
+    async function saveVersionSnapshot(name, note = "") {
+      const snap = {
+        id: "ver_" + Date.now(),
+        name: name || `Versión ${versionsList.length + 1}`,
+        note,
+        createdAt: new Date().toLocaleString("es-CO"),
+        state: deepClone(state)
+      };
+      versionsList.unshift(snap);
+      if (versionsList.length > 30) versionsList = versionsList.slice(0, 30);
+      await idbPut("versions", "list", versionsList);
+      updateVersionCountUI();
+      return snap;
+    }
+
+    function updateVersionCountUI() {
+      const btn = document.getElementById("btnOpenVersions");
+      if (btn) btn.textContent = `🕒 Versiones (${versionsList.length})`;
+    }
+
+    function openSaveVersionModal() {
+      const nameIn = document.getElementById("versionNameInput");
+      const noteIn = document.getElementById("versionNoteInput");
+      if (nameIn) nameIn.value = `Versión ${versionsList.length + 1} (${nowTimeStr()})`;
+      if (noteIn) noteIn.value = "";
+      const modal = document.getElementById("saveVersionModal");
+      if (modal) modal.classList.add("open");
+    }
+
+    async function confirmSaveNamedVersion() {
+      const nameIn = document.getElementById("versionNameInput");
+      const noteIn = document.getElementById("versionNoteInput");
+      const name = (nameIn ? nameIn.value.trim() : "") || `Versión ${versionsList.length + 1}`;
+      const note = noteIn ? noteIn.value.trim() : "";
+      closeModal("saveVersionModal");
+      await persistStateNow(true);
+      await saveVersionSnapshot(name, note);
+      showSaveToast(`💾 Versión "${name}" guardada`);
+      if (document.getElementById("cmsDrawer")?.classList.contains("open") && cmsTab === "backup") {
+        renderCmsBody();
+      }
+    }
+
+    function restoreVersionById(verId) {
+      const found = versionsList.find((v) => v.id === verId);
+      if (!found) return;
+      openConfirmModal(
+        "Restaurar Versión Anterior",
+        `¿Restaurar "${found.name}" (${found.createdAt})? Se guardará primero un respaldo automático de tu estado actual.`,
+        async () => {
+          await saveVersionSnapshot("Auto-respaldo antes de restaurar", `Previo a "${found.name}"`);
+          state = sanitizeState(found.state);
+          await persistStateNow(true);
+          renderAllEditableTexts();
+          renderBlockOrder();
+          selectExpediente(0);
+          selectCity(state.activeCityId, false);
+          setMapMode(state.mapMode, true);
+          if (document.getElementById("cmsDrawer")?.classList.contains("open")) renderCmsBody();
+          showSaveToast(`✓ Versión "${found.name}" restaurada`);
+        }
+      );
+    }
+
+    async function deleteVersionById(verId) {
+      versionsList = versionsList.filter((v) => v.id !== verId);
+      await idbPut("versions", "list", versionsList);
+      updateVersionCountUI();
+      if (document.getElementById("cmsDrawer")?.classList.contains("open")) renderCmsBody();
+      showSaveToast("✓ Versión eliminada");
+    }
+
+    async function hydrateFromStorage() {
+      await openDB();
+      let loadedState = await idbGet("appState", "current");
+      if (!loadedState) {
+        try {
+          const raw = localStorage.getItem(LS_STATE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            loadedState = parsed.state || parsed;
+          }
+        } catch (e) {}
+      }
+      if (loadedState) state = sanitizeState(loadedState);
+
+      const loadedVers = await idbGet("versions", "list");
+      versionsList = Array.isArray(loadedVers) ? loadedVers : [];
+      updateVersionCountUI();
+
+      const entries = await idbGetAllEntries("mediaFiles");
+      for (const [id, rec] of entries) {
+        if (rec && rec.blob) {
+          rec.objectUrl = URL.createObjectURL(rec.blob);
+          mediaRegistry[id] = rec;
+        }
+      }
+    }
+
+    /* ------------------------------------------------------------------------
+       G. GESTOR MULTIMEDIA (IMÁGENES, FILTRO FONDO BLANCO LOGO Y .MP4)
+       ------------------------------------------------------------------------ */
+    function stripWhiteBackgroundFromBlob(blob) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(blob);
+        img.onload = () => {
+          try {
+            const c = document.createElement("canvas");
+            c.width = img.naturalWidth;
+            c.height = img.naturalHeight;
+            const ctx = c.getContext("2d");
+            ctx.drawImage(img, 0, 0);
+            const imgData = ctx.getImageData(0, 0, c.width, c.height);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const r = d[i], g = d[i + 1], b = d[i + 2];
+              if (r > 235 && g > 235 && b > 235) {
+                d[i + 3] = 0;
+              } else if (r > 215 && g > 215 && b > 215) {
+                const avg = (r + g + b) / 3;
+                d[i + 3] = Math.round(((235 - avg) / 20) * 255);
+              }
+            }
+            ctx.putImageData(imgData, 0, 0);
+            c.toBlob((outBlob) => {
+              URL.revokeObjectURL(url);
+              resolve(outBlob || blob);
+            }, "image/png");
+          } catch (err) {
+            URL.revokeObjectURL(url);
+            resolve(blob);
+          }
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(blob); };
+        img.src = url;
+      });
+    }
+
+    async function saveMediaAsset(id, fileOrBlob, fileName = "archivo") {
+      if (mediaRegistry[id]?.objectUrl) {
+        try { URL.revokeObjectURL(mediaRegistry[id].objectUrl); } catch (e) {}
+      }
+      const record = {
+        name: fileOrBlob.name || fileName,
+        type: fileOrBlob.type || "application/octet-stream",
+        size: fileOrBlob.size || 0,
+        updatedAt: new Date().toLocaleString("es-CO"),
+        blob: fileOrBlob
+      };
+      await idbPut("mediaFiles", id, record);
+      record.objectUrl = URL.createObjectURL(fileOrBlob);
+      mediaRegistry[id] = record;
+      await applyMediaAssetToDOM(id);
+      showSaveToast(`✓ "${record.name}" guardado en IndexedDB`);
+      if (document.getElementById("cmsDrawer")?.classList.contains("open")) renderCmsBody();
+    }
+
+    async function removeMediaAsset(id) {
+      if (mediaRegistry[id]?.objectUrl) {
+        try { URL.revokeObjectURL(mediaRegistry[id].objectUrl); } catch (e) {}
+      }
+      delete mediaRegistry[id];
+      await idbDelete("mediaFiles", id);
+      await applyMediaAssetToDOM(id);
+      if (id.startsWith("video_")) selectExpediente(activeExpIdx);
+      showSaveToast("✓ Archivo restaurado");
+      if (document.getElementById("cmsDrawer")?.classList.contains("open")) renderCmsBody();
+    }
+
+    async function handleMediaUpload(evt, id) {
+      const file = evt.target.files?.[0];
+      evt.target.value = "";
+      if (!file) return;
+      await saveMediaAsset(id, file, file.name);
+    }
+
+    async function handleActiveExpedienteVideoUpload(evt) {
+      const file = evt.target.files?.[0];
+      evt.target.value = "";
+      if (!file) return;
+      const exp = state.expedientes[activeExpIdx];
+      if (!exp) return;
+      await saveMediaAsset(`video_${exp.code}`, file, file.name);
+      selectExpediente(activeExpIdx);
+    }
+
+    async function applyMediaAssetToDOM(id) {
+      const rec = mediaRegistry[id];
+      if (id === "logo") {
+        const img = document.getElementById("customLogoImg");
+        const svg = document.getElementById("defaultLogoSvg");
+        if (!img || !svg) return;
+        if (rec) {
+          let srcUrl = rec.objectUrl;
+          if (state.logoRemoveWhite && rec.blob) {
+            const cleanBlob = await stripWhiteBackgroundFromBlob(rec.blob);
+            srcUrl = URL.createObjectURL(cleanBlob);
+          }
+          img.src = srcUrl;
+          img.style.display = "block";
+          svg.style.display = "none";
+        } else {
+          img.style.display = "none";
+          img.removeAttribute("src");
+          svg.style.display = "block";
+        }
+      } else if (id === "nevera") {
+        const img = document.getElementById("neveraImg");
+        const svg = document.getElementById("neveraDefaultSvg");
+        if (!img || !svg) return;
+        if (rec) { img.src = rec.objectUrl; img.style.display = "block"; svg.style.display = "none"; }
+        else { img.style.display = "none"; img.removeAttribute("src"); svg.style.display = "block"; }
+      } else if (id === "maxPhoto") {
+        const img = document.getElementById("maxPortraitImg");
+        const svg = document.getElementById("maxPortraitSvg");
+        if (!img || !svg) return;
+        if (rec) { img.src = rec.objectUrl; img.style.display = "block"; svg.style.display = "none"; }
+        else { img.style.display = "none"; img.removeAttribute("src"); svg.style.display = "block"; }
+      } else if (id === "customMap") {
+        const overlay = document.getElementById("customMapOverlay");
+        const img = document.getElementById("customMapImg");
+        if (!overlay || !img) return;
+        if (rec) { img.src = rec.objectUrl; overlay.style.display = "block"; }
+        else { overlay.style.display = "none"; img.removeAttribute("src"); }
+      } else if (id === "sideAd1") {
+        const img = document.getElementById("sideAd1Img");
+        const def = document.getElementById("sideAd1Default");
+        if (!img || !def) return;
+        if (rec) { img.src = rec.objectUrl; img.style.display = "block"; def.style.display = "none"; }
+        else { img.style.display = "none"; img.removeAttribute("src"); def.style.display = "flex"; }
+      } else if (id === "sideAd2") {
+        const img = document.getElementById("sideAd2Img");
+        const def = document.getElementById("sideAd2Default");
+        if (!img || !def) return;
+        if (rec) { img.src = rec.objectUrl; img.style.display = "block"; def.style.display = "none"; }
+        else { img.style.display = "none"; img.removeAttribute("src"); def.style.display = "flex"; }
+      }
+    }
+
+    /* ------------------------------------------------------------------------
+       H. EDICIÓN DIRECTA INLINE Y REORDENAMIENTO SEGURO DE BLOQUES
+       ------------------------------------------------------------------------ */
+    function renderAllEditableTexts() {
+      document.querySelectorAll("[data-edit-key]").forEach((el) => {
+        const key = el.getAttribute("data-edit-key");
+        if (document.activeElement === el) return;
+        el.textContent = state.texts[key] ?? "";
+      });
+    }
+
+    function bindInlineEditListeners() {
+      document.querySelectorAll("[data-edit-key]").forEach((el) => {
+        el.addEventListener("input", () => {
+          const key = el.getAttribute("data-edit-key");
+          state.texts[key] = el.textContent;
+          scheduleAutoSave();
+          const cmsInput = document.querySelector(`[data-cms-key="${key}"]`);
+          if (cmsInput && document.activeElement !== cmsInput) {
+            cmsInput.value = state.texts[key];
+          }
+        });
+        el.addEventListener("click", (e) => {
+          if (directEditMode && el.tagName === "A") e.preventDefault();
+        });
+      });
+    }
+
+    function toggleDirectEdit() {
+      directEditMode = !directEditMode;
+      document.body.classList.toggle("direct-edit-active", directEditMode);
+      const btn = document.getElementById("btnToggleDirectEdit");
+      if (btn) {
+        btn.classList.toggle("active", directEditMode);
+        btn.textContent = directEditMode ? "✏️ Modo Edición Directa: ON" : "✏️ Modo Edición Directa: OFF";
+      }
+      document.querySelectorAll("[data-edit-key]").forEach((el) => {
+        el.setAttribute("contenteditable", directEditMode ? "true" : "false");
+        el.title = directEditMode ? "Haz clic para editar este texto" : "";
+      });
+      if (directEditMode) showSaveToast("✏️ Edición directa activa");
+    }
+
+    function toggleMobilePreview() {
+      mobilePreviewMode = !mobilePreviewMode;
+      document.body.classList.toggle("mobile-preview", mobilePreviewMode);
+      const btn = document.getElementById("btnToggleMobilePreview");
+      if (btn) {
+        btn.classList.toggle("active", mobilePreviewMode);
+        btn.textContent = mobilePreviewMode ? "🖥️ Volver a Escritorio" : "📱 Vista Celular";
+      }
+      if (leafletMap) {
+        setTimeout(() => {
+          leafletMap.invalidateSize();
+          resetColombiaView();
+          redrawThermalCanvas();
+        }, 160);
+      }
+      showSaveToast(mobilePreviewMode ? "📱 Vista Celular (390px) activada" : "🖥️ Vista Escritorio activada");
+    }
+
+    function toggleMobileSidebar() {
+      const panel = document.getElementById("sidebarCollapsible");
+      const arrow = document.getElementById("mobileSidebarArrow");
+      if (!panel) return;
+      const isOpen = panel.classList.toggle("mobile-open");
+      if (arrow) arrow.textContent = isOpen ? "▴" : "▾";
+    }
+
+    function closeMobileSidebarIfNeeded() {
+      if (directEditMode) return;
+      const panel = document.getElementById("sidebarCollapsible");
+      const arrow = document.getElementById("mobileSidebarArrow");
+      if (panel?.classList.contains("mobile-open")) {
+        panel.classList.remove("mobile-open");
+        if (arrow) arrow.textContent = "▾";
+      }
+    }
+
+    /* Mueve los nodos DOM existentes sin destruir el contenedor de Leaflet */
+    function renderBlockOrder() {
+      const stack = document.getElementById("blocksStack");
+      if (!stack) return;
+      state.order.forEach((key) => {
+        const sec = document.querySelector(`[data-block="${key}"]`);
+        if (!sec) return;
+        sec.style.display = state.visible[key] ? "flex" : "none";
+        stack.appendChild(sec);
+      });
+      if (leafletMap) {
+        setTimeout(() => {
+          leafletMap.invalidateSize();
+          redrawThermalCanvas();
+        }, 120);
+      }
+    }
+
+    function moveBlock(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.order.length) return;
+      const arr = [...state.order];
+      const tmp = arr[idx];
+      arr[idx] = arr[target];
+      arr[target] = tmp;
+      state.order = arr;
+      renderBlockOrder();
+      scheduleAutoSave();
+      if (document.getElementById("cmsDrawer")?.classList.contains("open") && cmsTab === "order") {
+        renderCmsBody();
+      }
+    }
+
+    function moveBlockByKey(key, dir) {
+      const idx = state.order.indexOf(key);
+      if (idx === -1) return;
+      moveBlock(idx, dir);
+      showSaveToast("✓ Orden de bloques actualizado");
+    }
+
+    function toggleBlockVisibility(key, isVis) {
+      state.visible[key] = isVis;
+      renderBlockOrder();
+      scheduleAutoSave();
+      if (document.getElementById("cmsDrawer")?.classList.contains("open") && cmsTab === "order") {
+        renderCmsBody();
+      }
+    }
+
+    /* ------------------------------------------------------------------------
+       I. CARTOGRAFÍA REAL DE COLOMBIA (LEAFLET + WORLD-ATLAS 50M + FALLBACK)
+       ------------------------------------------------------------------------ */
+    async function initColombiaMap() {
+      const container = document.getElementById("colombiaMap");
+      if (!container || typeof L === "undefined") return;
+
+      leafletMap = L.map("colombiaMap", {
+        center: [4.3, -73.6],
+        zoom: 5,
+        minZoom: 4,
+        maxZoom: 9,
+        zoomControl: true,
+        attributionControl: false
+      });
+
+      L.control.scale({ metric: true, imperial: false, position: "bottomleft" }).addTo(leafletMap);
+
+      tileLayerIR = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}",
+        { opacity: 0.45 }
+      );
+      tileLayerSat = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        { opacity: 0.94 }
+      );
+
+      weatherIconGroup = L.layerGroup([
+        L.marker([11.5, -76.3], { interactive: false, icon: L.divIcon({ className: "", html: '<div style="font-size:18px;filter:drop-shadow(1px 2px 2px #000);">☀️</div>' }) }),
+        L.marker([6.8, -75.8], { interactive: false, icon: L.divIcon({ className: "", html: '<div style="font-size:17px;filter:drop-shadow(1px 2px 2px #000);">🌦️</div>' }) }),
+        L.marker([3.8, -78.2], { interactive: false, icon: L.divIcon({ className: "", html: '<div style="font-size:17px;filter:drop-shadow(1px 2px 2px #000);">⛅</div>' }) }),
+        L.marker([-0.5, -72.0], { interactive: false, icon: L.divIcon({ className: "", html: '<div style="font-size:17px;filter:drop-shadow(1px 2px 2px #000);">🌧️</div>' }) })
+      ]);
+
+      // Cargar fronteras oficiales 50m con fallback seguro al polígono integrado
+      let regionalFeatures = [FALLBACK_COLOMBIA_GEOJSON];
+      try {
+        if (typeof topojson !== "undefined") {
+          const res = await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json");
+          if (res.ok) {
+            const worldTopo = await res.json();
+            const countries = topojson.feature(worldTopo, worldTopo.objects.countries);
+            const regionalIds = new Set(["170", "591", "862", "076", "604", "218"]);
+            const fetched = countries.features.filter((f) => regionalIds.has(String(f.id).padStart(3, "0")));
+            const co = countries.features.find((f) => String(f.id).padStart(3, "0") === "170");
+            if (fetched.length > 0 && co) {
+              regionalFeatures = fetched;
+              colombiaGeoFeature = co;
+            }
+          }
+        }
+      } catch (err) { /* Usa FALLBACK_COLOMBIA_GEOJSON automáticamente */ }
+
+      borderGeoLayer = L.geoJSON({ type: "FeatureCollection", features: regionalFeatures }, {
+        style: (feat) => {
+          const isCO = String(feat.id).padStart(3, "0") === "170";
+          return {
+            color: isCO ? "#ffffff" : "rgba(255,255,255,0.55)",
+            weight: isCO ? 1.8 : 1.0,
+            fillColor: isCO ? "#f97316" : "#15803d",
+            fillOpacity: isCO ? 0.12 : 0.22
+          };
+        }
+      }).addTo(leafletMap);
+
+      COLOMBIA_CITIES.forEach((c) => {
+        const marker = L.marker([c.lat, c.lon], {
+          icon: buildCityDivIcon(c, c.id === state.activeCityId)
+        }).addTo(leafletMap);
+        marker.on("click", () => selectCity(c.id, true));
+        cityMarkerMap[c.id] = marker;
+      });
+
+      leafletMap.on("mousemove", (e) => {
+        const lat = e.latlng.lat;
+        const lon = e.latlng.lng;
+        const out = document.getElementById("coordReadout");
+        if (out) {
+          out.textContent = `LAT ${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? "N" : "S"} · LON ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? "E" : "W"}`;
+        }
+      });
+
+      leafletMap.on("move zoom resize moveend", redrawThermalCanvas);
+      setMapMode(state.mapMode, true);
+      setTimeout(() => {
+        leafletMap.invalidateSize();
+        redrawThermalCanvas();
+      }, 220);
+    }
+
+    function buildCityDivIcon(city, isActive) {
+      const data = getCityWeather(city.id);
+      return L.divIcon({
+        className: "",
+        iconSize: [10, 10],
+        iconAnchor: [5, 5],
+        html: `<div class="city-pin-badge">
+          <span class="city-dot ${isActive ? "active" : ""}"></span>
+          <span class="city-lbl ${isActive ? "active" : ""}">${escapeHtml(city.name)} ${data.temp}°</span>
+        </div>`
+      });
+    }
+
+    function refreshCityMarkers() {
+      COLOMBIA_CITIES.forEach((c) => {
+        const m = cityMarkerMap[c.id];
+        if (m) m.setIcon(buildCityDivIcon(c, c.id === state.activeCityId));
+      });
+    }
+
+    function resetColombiaView() {
+      if (leafletMap) leafletMap.setView([4.3, -73.6], 5);
+    }
+
+    function setMapMode(mode, skipSave = false) {
+      state.mapMode = mode === "sat" ? "sat" : "ir";
+      document.getElementById("mapBtnIR")?.classList.toggle("active", state.mapMode === "ir");
+      document.getElementById("mapBtnSat")?.classList.toggle("active", state.mapMode === "sat");
+
+      if (leafletMap) {
+        if (state.mapMode === "ir") {
+          if (leafletMap.hasLayer(tileLayerSat)) leafletMap.removeLayer(tileLayerSat);
+          if (leafletMap.hasLayer(weatherIconGroup)) leafletMap.removeLayer(weatherIconGroup);
+          if (!leafletMap.hasLayer(tileLayerIR)) tileLayerIR.addTo(leafletMap);
+        } else {
+          if (leafletMap.hasLayer(tileLayerIR)) leafletMap.removeLayer(tileLayerIR);
+          if (!leafletMap.hasLayer(tileLayerSat)) tileLayerSat.addTo(leafletMap);
+          if (!leafletMap.hasLayer(weatherIconGroup)) weatherIconGroup.addTo(leafletMap);
+        }
+        if (borderGeoLayer) borderGeoLayer.bringToFront();
+        redrawThermalCanvas();
+      }
+      if (!skipSave) scheduleAutoSave();
+    }
+
+    function redrawThermalCanvas() {
+      const canvas = document.getElementById("thermalOverlayCanvas");
+      if (!canvas || !leafletMap || !canvas.parentElement) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      if (canvas.width !== Math.round(rect.width) || canvas.height !== Math.round(rect.height)) {
+        canvas.width = Math.round(rect.width);
+        canvas.height = Math.round(rect.height);
+      }
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      if (state.mapMode === "ir") {
+        ctx.save();
+        ctx.strokeStyle = "rgba(34, 197, 94, 0.22)";
+        ctx.lineWidth = 1;
+        for (let lat = -6; lat <= 16; lat += 2) {
+          const p1 = leafletMap.latLngToContainerPoint([lat, -84]);
+          const p2 = leafletMap.latLngToContainerPoint([lat, -64]);
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        }
+        for (let lon = -82; lon <= -66; lon += 2) {
+          const p1 = leafletMap.latLngToContainerPoint([16, lon]);
+          const p2 = leafletMap.latLngToContainerPoint([-6, lon]);
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      ctx.save();
+      if (colombiaGeoFeature?.geometry) {
+        ctx.beginPath();
+        const geom = colombiaGeoFeature.geometry;
+        const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates;
+        polys.forEach((poly) => {
+          poly.forEach((ring) => {
+            ring.forEach((coord, idx) => {
+              const pt = leafletMap.latLngToContainerPoint([coord[1], coord[0]]);
+              if (idx === 0) ctx.moveTo(pt.x, pt.y);
+              else ctx.lineTo(pt.x, pt.y);
+            });
+            ctx.closePath();
+          });
+        });
+        ctx.clip();
+      }
+
+      const alphaMul = state.mapMode === "ir" ? 0.85 : 0.36;
+      if (state.mapMode === "ir") {
+        ctx.fillStyle = "rgba(250, 204, 21, 0.32)";
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      COLOMBIA_CITIES.forEach((c) => {
+        const w = getCityWeather(c.id);
+        const pt = leafletMap.latLngToContainerPoint([c.lat, c.lon]);
+        const radius = Math.max(26, (leafletMap.getZoom() - 2.2) * 20);
+        const intensity = Math.min(1, Math.max(0.2, (w.feel - 18) / 24));
+        const g = ctx.createRadialGradient(pt.x, pt.y, 2, pt.x, pt.y, radius);
+        if (intensity > 0.65) {
+          g.addColorStop(0, `rgba(255, 23, 0, ${0.95 * alphaMul})`);
+          g.addColorStop(0.45, `rgba(255, 115, 0, ${0.8 * alphaMul})`);
+          g.addColorStop(0.8, `rgba(250, 204, 21, ${0.45 * alphaMul})`);
+          g.addColorStop(1, "rgba(250, 204, 21, 0)");
+        } else {
+          g.addColorStop(0, `rgba(255, 145, 0, ${0.85 * alphaMul})`);
+          g.addColorStop(0.55, `rgba(250, 204, 21, ${0.55 * alphaMul})`);
+          g.addColorStop(1, "rgba(34, 197, 94, 0)");
+        }
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+
+      if (state.mapMode === "ir") {
+        const center = leafletMap.latLngToContainerPoint([4.5, -73.8]);
+        const r = Math.max(W, H) * 0.62;
+        ctx.save();
+        ctx.translate(center.x, center.y);
+        ctx.rotate(radarAngle);
+        const sweep = ctx.createLinearGradient(0, 0, r, 0);
+        sweep.addColorStop(0, "rgba(74, 222, 128, 0.25)");
+        sweep.addColorStop(1, "rgba(74, 222, 128, 0)");
+        ctx.fillStyle = sweep;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, r, -0.22, 0.04);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function startRadarSweepLoop() {
+      function tick() {
+        radarAngle = (radarAngle + 0.014) % (Math.PI * 2);
+        if (state.mapMode === "ir") redrawThermalCanvas();
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    /* ------------------------------------------------------------------------
+       J. GEOLOCALIZACIÓN SILENCIOSA POR IP + OPEN-METEO EN VIVO
+       ------------------------------------------------------------------------ */
+    async function fetchJsonWithTimeout(url, timeoutMs = 3000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (e) {
+        clearTimeout(timer);
+        return null;
+      }
+    }
+
+    async function detectCityByIP() {
+      let geo = await fetchJsonWithTimeout("https://get.geojs.io/v1/ip/geo.json", 3000);
+      if (!geo || !geo.latitude) {
+        geo = await fetchJsonWithTimeout("https://ipwho.is/", 3000);
+      }
+      if (!geo) return;
+      const lat = parseFloat(geo.latitude);
+      const lon = parseFloat(geo.longitude);
+      if (Number.isNaN(lat) || Number.isNaN(lon)) return;
+
+      let closest = COLOMBIA_CITIES[0];
+      let minDist = Infinity;
+      COLOMBIA_CITIES.forEach((c) => {
+        const d = Math.hypot(c.lat - lat, c.lon - lon);
+        if (d < minDist) { minDist = d; closest = c; }
+      });
+      if (minDist < 12) selectCity(closest.id, false);
+    }
+
+    async function fetchLiveOpenMeteo() {
+      const lats = COLOMBIA_CITIES.map((c) => c.lat).join(",");
+      const lons = COLOMBIA_CITIES.map((c) => c.lon).join(",");
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability&timezone=America%2FBogota`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        const arr = Array.isArray(data) ? data : [data];
+        arr.forEach((item, idx) => {
+          const city = COLOMBIA_CITIES[idx];
+          if (!city || !item?.current) return;
+          const t = Math.round(Number(item.current.temperature_2m));
+          const h = Math.round(Number(item.current.relative_humidity_2m));
+          const f = Math.round(Number(item.current.apparent_temperature));
+          const r = Math.round(Number(item.current.precipitation_probability ?? city.rainProb));
+          if (!Number.isNaN(t) && !Number.isNaN(h) && !Number.isNaN(f)) {
+            liveWeatherByCity[city.id] = { temp: t, hum: h, feel: f, rainProb: Number.isNaN(r) ? city.rainProb : r };
+          }
+        });
+        updateWeatherUI();
+      } catch (err) { /* Mantiene datos fallback realistas sin errores */ }
+    }
+
+    function getCityWeather(cityId) {
+      const base = COLOMBIA_CITIES.find((c) => c.id === cityId) || COLOMBIA_CITIES[0];
+      return liveWeatherByCity[cityId] || base;
+    }
+
+    function diagnoseWeather(w) {
+      const loss = Math.min(98, Math.max(28, Math.round((w.feel * 1.8) + (w.hum * 0.32))));
+      if (w.feel >= 37) return { alert: "BOCHORNO EXTREMO", status: "Efecto Sellado", loss };
+      if (w.hum >= 68 && w.rainProb >= 40) return { alert: "ALERTA DE DESHIDRATACIÓN", status: "Sol de Lluvia", loss };
+      return { alert: "FUGA DE MINERALES", status: "Calor Activo", loss };
+    }
+
+    function selectCity(cityId, saveChoice = true) {
+      if (!COLOMBIA_CITIES.some((c) => c.id === cityId)) return;
+      state.activeCityId = cityId;
+      const sel = document.getElementById("headerCitySelect");
+      if (sel) sel.value = cityId;
+      updateWeatherUI();
+      const city = COLOMBIA_CITIES.find((c) => c.id === cityId);
+      if (city && leafletMap) leafletMap.panTo([city.lat, city.lon], { animate: true });
+      if (saveChoice) scheduleAutoSave();
+    }
+
+    function updateWeatherUI() {
+      const city = COLOMBIA_CITIES.find((c) => c.id === state.activeCityId) || COLOMBIA_CITIES[0];
+      const w = getCityWeather(city.id);
+      const diag = diagnoseWeather(w);
+
+      const hdrCity = document.getElementById("headerCitySelect");
+      if (hdrCity && hdrCity.value !== city.id) hdrCity.value = city.id;
+      const hdrTemp = document.getElementById("hdrTempVal");
+      if (hdrTemp) hdrTemp.textContent = `${w.temp}°C`;
+      const hdrFeel = document.getElementById("hdrFeelVal");
+      if (hdrFeel) hdrFeel.textContent = `(Sens. ${w.feel}°C)`;
+      const hdrHum = document.getElementById("hdrHumVal");
+      if (hdrHum) hdrHum.textContent = `${w.hum}%`;
+      const hdrLoss = document.getElementById("hdrLossVal");
+      if (hdrLoss) hdrLoss.textContent = `${diag.loss}%`;
+      const hdrAlert = document.getElementById("hdrAlertBadge");
+      if (hdrAlert) hdrAlert.textContent = `⚠️ ${diag.alert}`;
+
+      renderSituacionTable();
+      refreshCityMarkers();
+      redrawThermalCanvas();
+    }
+
+    function renderSituacionTable() {
+      const tbody = document.getElementById("situacionTbody");
+      if (!tbody) return;
+      tbody.innerHTML = COLOMBIA_CITIES.map((c) => {
+        const w = getCityWeather(c.id);
+        const diag = diagnoseWeather(w);
+        const isAct = c.id === state.activeCityId;
+        return `<tr class="${isAct ? "active-row" : ""}" onclick="selectCity('${c.id}', true)">
+          <td>${escapeHtml(c.name)}</td>
+          <td>${w.temp}°C</td>
+          <td>${w.feel}°C</td>
+          <td>${w.hum}%</td>
+          <td><strong>${diag.loss}%</strong></td>
+          <td>${escapeHtml(diag.status)}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    /* ------------------------------------------------------------------------
+       K. REPRODUCTOR WMP 6.4 (15 EXPEDIENTES) + CALCULADORA EL SOL
+       ------------------------------------------------------------------------ */
+    function renderExpSelectOptions() {
+      const sel = document.getElementById("wmpExpSelect");
+      if (!sel) return;
+      const groupA = state.expedientes.map((e, i) => ({ e, i })).filter((o) => o.e.folder === "A");
+      const groupB = state.expedientes.map((e, i) => ({ e, i })).filter((o) => o.e.folder === "B");
+
+      const makeOpt = ({ e, i }) => {
+        const hasVid = Boolean(mediaRegistry[`video_${e.code}`]);
+        return `<option value="${i}" ${i === activeExpIdx ? "selected" : ""}>${escapeHtml(e.code)} · ${escapeHtml(e.title)}${hasVid ? " 🎬" : ""}</option>`;
+      };
+
+      sel.innerHTML = `
+        <optgroup label="Carpeta A: Informes (50s)">${groupA.map(makeOpt).join("")}</optgroup>
+        <optgroup label="Carpeta B: Alertas (10s)">${groupB.map(makeOpt).join("")}</optgroup>
+      `;
+    }
+
+    function selectExpediente(idx) {
+      if (!state.expedientes[idx]) idx = 0;
+      activeExpIdx = idx;
+      const exp = state.expedientes[idx];
+      if (!exp) return;
+
+      const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      setTxt("wmpActiveCode", exp.code);
+      setTxt("crtRecBadge", `● REC // ${exp.code}`);
+      setTxt("crtCaseTitle", exp.title);
+      setTxt("crtCaseSummary", exp.summary);
+      setTxt("crtLossPct", `${exp.loss}%`);
+      setTxt("crtDurBadge", exp.duration || "00:50");
+      setTxt("wmpClock", `00:00 / ${exp.duration || "00:50"}`);
+
+      const lossFill = document.getElementById("crtLossFill");
+      if (lossFill) lossFill.style.width = `${Math.min(100, Math.max(5, exp.loss))}%`;
+
+      const statusBadge = document.getElementById("crtStatusBadge");
+      if (statusBadge) {
+        statusBadge.textContent = exp.status;
+        statusBadge.className = "crt-status-badge " + (exp.status === "ACTIVO" ? "badge-activo" : exp.status === "PRÓXIMAMENTE" ? "badge-prox" : "badge-clas");
+      }
+
+      const vidEl = document.getElementById("wmpVideo");
+      const prevEl = document.getElementById("wmpPreview");
+      const rec = mediaRegistry[`video_${exp.code}`];
+
+      stopPlayer();
+      if (vidEl && prevEl) {
+        if (rec?.objectUrl) {
+          vidEl.src = rec.objectUrl;
+          vidEl.style.display = "block";
+          prevEl.style.display = "none";
+        } else {
+          vidEl.removeAttribute("src");
+          vidEl.style.display = "none";
+          prevEl.style.display = "flex";
+        }
+      }
+
+      renderExpSelectOptions();
+    }
+
+    function playPlayer() {
+      const vid = document.getElementById("wmpVideo");
+      if (vid && vid.style.display === "block" && vid.src) {
+        vid.play().catch(() => {});
+        return;
+      }
+      clearInterval(wmpSimInterval);
+      const exp = state.expedientes[activeExpIdx];
+      const maxSec = exp?.folder === "B" ? 10 : 50;
+      wmpSimInterval = setInterval(() => {
+        wmpSimSec = (wmpSimSec + 1) % (maxSec + 1);
+        const fill = document.getElementById("wmpSeekFill");
+        const clk = document.getElementById("wmpClock");
+        if (fill) fill.style.width = `${(wmpSimSec / maxSec) * 100}%`;
+        if (clk) clk.textContent = `00:${String(wmpSimSec).padStart(2, "0")} / 00:${String(maxSec).padStart(2, "0")}`;
+      }, 1000);
+    }
+
+    function pausePlayer() {
+      const vid = document.getElementById("wmpVideo");
+      if (vid && vid.style.display === "block") vid.pause();
+      clearInterval(wmpSimInterval);
+    }
+
+    function stopPlayer() {
+      const vid = document.getElementById("wmpVideo");
+      if (vid && vid.style.display === "block") { vid.pause(); vid.currentTime = 0; }
+      clearInterval(wmpSimInterval);
+      wmpSimSec = 0;
+      const fill = document.getElementById("wmpSeekFill");
+      if (fill) fill.style.width = "0%";
+    }
+
+    function stepCase(dir) {
+      let next = activeExpIdx + dir;
+      if (next < 0) next = state.expedientes.length - 1;
+      if (next >= state.expedientes.length) next = 0;
+      selectExpediente(next);
+    }
+
+    function updateSolCalc() {
+      const h = Number(document.getElementById("solHoursSlider")?.value || 3);
+      const inten = Number(document.getElementById("solIntensitySlider")?.value || 2);
+      const intenLabels = { 1: "Suave", 2: "Media", 3: "Salsa Brava" };
+      const mult = { 1: 12, 2: 18, 3: 24 }[inten] || 18;
+      const loss = Math.min(99, h * mult);
+      const doses = Math.max(1, Math.ceil((h * inten) / 3));
+
+      const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      setTxt("solHoursVal", `${h}h`);
+      setTxt("solIntVal", intenLabels[inten] || "Media");
+      setTxt("solLossVal", `${loss}%`);
+      setTxt("solDoseVal", `${doses} HydraPop`);
+    }
+
+    /* ------------------------------------------------------------------------
+       L. PANEL CMS COMPLETO (5 PESTAÑAS)
+       ------------------------------------------------------------------------ */
+    function openCmsDrawer(tab = "texts") {
+      cmsTab = tab;
+      document.getElementById("cmsDrawer")?.classList.add("open");
+      switchCmsTab(tab);
+    }
+
+    function closeCmsDrawer() {
+      document.getElementById("cmsDrawer")?.classList.remove("open");
+    }
+
+    function switchCmsTab(tab) {
+      cmsTab = tab;
+      ["texts", "exp", "media", "order", "backup"].forEach((t) => {
+        document.getElementById(`cmsTabBtn-${t}`)?.classList.toggle("active", t === tab);
+      });
+      renderCmsBody();
+    }
+
+    function cmsField(label, key, multiline = false, rows = 3) {
+      const val = escapeHtml(state.texts[key] ?? "");
+      if (multiline) {
+        return `<div class="cms-field">
+          <label>${escapeHtml(label)}</label>
+          <textarea rows="${rows}" data-cms-key="${key}" oninput="updateTextKey('${key}', this.value)">${val}</textarea>
+        </div>`;
+      }
+      return `<div class="cms-field">
+        <label>${escapeHtml(label)}</label>
+        <input type="text" data-cms-key="${key}" value="${val}" oninput="updateTextKey('${key}', this.value)" />
+      </div>`;
+    }
+
+    function updateTextKey(key, value) {
+      state.texts[key] = value;
+      document.querySelectorAll(`[data-edit-key="${key}"]`).forEach((el) => {
+        if (document.activeElement !== el) el.textContent = value;
+      });
+      scheduleAutoSave();
+    }
+
+    function renderCmsBody() {
+      const body = document.getElementById("cmsBody");
+      if (!body) return;
+      if (cmsTab === "texts") body.innerHTML = buildCmsTextsTab();
+      else if (cmsTab === "exp") body.innerHTML = buildCmsExpTab();
+      else if (cmsTab === "media") body.innerHTML = buildCmsMediaTab();
+      else if (cmsTab === "order") body.innerHTML = buildCmsOrderTab();
+      else if (cmsTab === "backup") body.innerHTML = buildCmsBackupTab();
+    }
+
+    function buildCmsTextsTab() {
+      return `
+        <details class="cms-accordion" open>
+          <summary>1. Header, Marquesina, Menú y Banners Retro</summary>
+          <div class="cms-acc-inner">
+            ${cmsField("Subtítulo del Header", "headerSubtitle")}
+            ${cmsField("Marquesina de Alerta", "marquee", true, 2)}
+            ${cmsField("Título Menú Lateral", "sideMenuTitle")}
+            ${cmsField("Enlace 1 (Mapa)", "sideNav1")}
+            ${cmsField("Enlace 2 (Max)", "sideNav2")}
+            ${cmsField("Enlace 3 (Expedientes)", "sideNav3")}
+            ${cmsField("Enlace 4 (Tabla)", "sideNav4")}
+            ${cmsField("Enlace 5 (Carta El Sol)", "sideNav5")}
+            ${cmsField("Enlace 6 (Nevera Azul)", "sideNav6")}
+            ${cmsField("Banner 1 — Título Pixel", "ad1BigTitle")}
+            ${cmsField("Banner 1 — Subtítulo", "ad1Sub")}
+            ${cmsField("Banner 2 — Título", "ad2Title")}
+            ${cmsField("Banner 2 — Subtítulo", "ad2Sub")}
+          </div>
+        </details>
+
+        <details class="cms-accordion">
+          <summary>2. Mapa y Mensaje de Max</summary>
+          <div class="cms-acc-inner">
+            ${cmsField("Pie del Mapa", "mapCaption")}
+            ${cmsField("Título Mensaje de Max", "maxWelcomeTitle")}
+            ${cmsField("Cuerpo Mensaje de Max", "maxWelcomeBody", true, 5)}
+            ${cmsField("Firma de Max", "maxWelcomeSig")}
+          </div>
+        </details>
+
+        <details class="cms-accordion">
+          <summary>3. Reproductor, Tabla y Carta El Sol</summary>
+          <div class="cms-acc-inner">
+            ${cmsField("Título Reproductor", "playerBlockTitle")}
+            ${cmsField("Título Tabla Situación Actual", "tableTitle")}
+            ${cmsField("Sello Rojo Carta", "cartaStamp")}
+            ${cmsField("Título Carta El Sol", "cartaTitle")}
+            ${cmsField("Texto Carta El Sol", "cartaBody", true, 5)}
+            ${cmsField("Firma Carta", "cartaSignature")}
+          </div>
+        </details>
+
+        <details class="cms-accordion">
+          <summary>4. El Antídoto (HydraPop) y Pie de Página</summary>
+          <div class="cms-acc-inner">
+            ${cmsField("Título El Antídoto", "antidoteTitle")}
+            ${cmsField("Descripción HydraPop", "antidotePitch", true, 3)}
+            ${cmsField("Electrolito K", "elec1Name")}
+            ${cmsField("Desc K", "elec1Desc")}
+            ${cmsField("Electrolito Na", "elec2Name")}
+            ${cmsField("Desc Na", "elec2Desc")}
+            ${cmsField("Electrolito Mg", "elec3Name")}
+            ${cmsField("Desc Mg", "elec3Desc")}
+            ${cmsField("Electrolito Ca", "elec4Name")}
+            ${cmsField("Desc Ca", "elec4Desc")}
+            ${cmsField("Copyright Footer", "footerCopy")}
+            ${cmsField("Contador Visitantes", "counterValue")}
+          </div>
+        </details>
+      `;
+    }
+
+    function buildCmsExpTab() {
+      const exp = state.expedientes[activeExpIdx] || state.expedientes[0];
+      const rec = mediaRegistry[`video_${exp.code}`];
+      return `
+        <div class="cms-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="color:#000080;">Seleccionar Expediente (${state.expedientes.length})</strong>
+            <button class="w98-btn" onclick="addNewExpediente()">+ Nuevo</button>
+          </div>
+          <select style="width:100%; padding:4px;" onchange="selectExpediente(Number(this.value)); renderCmsBody();">
+            ${state.expedientes.map((e, i) => `<option value="${i}" ${i === activeExpIdx ? "selected" : ""}>${escapeHtml(e.code)} — ${escapeHtml(e.title)}</option>`).join("")}
+          </select>
+        </div>
+
+        <div class="cms-card">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <div class="cms-field"><label>Código</label><input type="text" value="${escapeHtml(exp.code)}" oninput="updateExpField('code', this.value)" /></div>
+            <div class="cms-field"><label>Carpeta</label>
+              <select onchange="updateExpField('folder', this.value)">
+                <option value="A" ${exp.folder === "A" ? "selected" : ""}>Carpeta A (50s)</option>
+                <option value="B" ${exp.folder === "B" ? "selected" : ""}>Carpeta B (10s)</option>
+              </select>
+            </div>
+            <div class="cms-field"><label>Estado</label>
+              <select onchange="updateExpField('status', this.value)">
+                <option value="ACTIVO" ${exp.status === "ACTIVO" ? "selected" : ""}>ACTIVO</option>
+                <option value="PRÓXIMAMENTE" ${exp.status === "PRÓXIMAMENTE" ? "selected" : ""}>PRÓXIMAMENTE</option>
+                <option value="CLASIFICADO" ${exp.status === "CLASIFICADO" ? "selected" : ""}>CLASIFICADO</option>
+              </select>
+            </div>
+            <div class="cms-field"><label>Pérdida Min. (%)</label><input type="number" min="10" max="100" value="${exp.loss}" oninput="updateExpField('loss', Number(this.value))" /></div>
+          </div>
+          <div class="cms-field"><label>Título del Expediente</label><input type="text" value="${escapeHtml(exp.title)}" oninput="updateExpField('title', this.value)" /></div>
+          <div class="cms-field"><label>Resumen / Diagnóstico</label><textarea rows="3" oninput="updateExpField('summary', this.value)">${escapeHtml(exp.summary)}</textarea></div>
+
+          <div style="background:#f1f5f9; border:1px solid #cbd5e1; padding:8px; display:flex; flex-direction:column; gap:6px;">
+            <strong>🎬 Archivo .MP4 / .WEBM (IndexedDB)</strong>
+            <div style="font-size:10px; color:#334155;">${rec ? `Guardado: ${escapeHtml(rec.name)} (${formatMB(rec.size)})` : "Sin archivo de video adjunto."}</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="w98-btn" onclick="document.getElementById('quickFileVideo').click()">🎬 Subir .MP4</button>
+              ${rec ? `<button class="w98-btn" onclick="removeMediaAsset('video_${exp.code}')">🗑️ Quitar Video</button>` : ""}
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end;">
+            <button class="w98-btn" onclick="deleteCurrentExpediente()" ${state.expedientes.length <= 1 ? "disabled" : ""}>🗑️ Eliminar Expediente</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateExpField(field, val) {
+      const exp = state.expedientes[activeExpIdx];
+      if (!exp) return;
+      exp[field] = val;
+      selectExpediente(activeExpIdx);
+      scheduleAutoSave();
+    }
+
+    function addNewExpediente() {
+      const n = state.expedientes.length + 1;
+      state.expedientes.push({
+        code: `EXP-${String(n).padStart(3, "0")}`,
+        folder: "B", status: "PRÓXIMAMENTE", duration: "00:10", loss: 75,
+        title: `Nuevo Expediente #${n}`, summary: "Descripción del nuevo fenómeno."
+      });
+      selectExpediente(state.expedientes.length - 1);
+      scheduleAutoSave();
+      renderCmsBody();
+    }
+
+    function deleteCurrentExpediente() {
+      if (state.expedientes.length <= 1) return;
+      state.expedientes.splice(activeExpIdx, 1);
+      activeExpIdx = Math.max(0, activeExpIdx - 1);
+      selectExpediente(activeExpIdx);
+      scheduleAutoSave();
+      renderCmsBody();
+    }
+
+    function buildMediaSlotCard(id, title, desc, inputId, extraHtml = "") {
+      const rec = mediaRegistry[id];
+      return `<div class="cms-card">
+        <strong style="color:#000080;">${escapeHtml(title)}</strong>
+        <div style="font-size:10px; color:#475569;">${escapeHtml(desc)}</div>
+        <div style="font-size:10px; color:${rec ? "#0f766e" : "#64748b"};">
+          ${rec ? `✓ Guardado: ${escapeHtml(rec.name)} (${formatMB(rec.size)})` : "Usando gráfica SVG/HTML por defecto."}
+        </div>
+        ${extraHtml}
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="w98-btn" onclick="document.getElementById('${inputId}').click()">📷 Subir Imagen</button>
+          ${rec ? `<button class="w98-btn" onclick="removeMediaAsset('${id}')">🗑️ Eliminar</button>` : ""}
+        </div>
+      </div>`;
+    }
+
+    function buildCmsMediaTab() {
+      const logoExtra = `<label style="display:flex; align-items:center; gap:6px; font-size:10.5px; cursor:pointer;">
+        <input type="checkbox" ${state.logoRemoveWhite ? "checked" : ""} onchange="state.logoRemoveWhite=this.checked; applyMediaAssetToDOM('logo'); scheduleAutoSave();" />
+        Remover fondo blanco automáticamente (ideal para JPG)
+      </label>`;
+      const allFiles = Object.entries(mediaRegistry);
+      const totalBytes = allFiles.reduce((acc, [, r]) => acc + (r.size || 0), 0);
+
+      return `
+        ${buildMediaSlotCard("logo", "Logo Oficial — La Teoría del Calor", "Cabezote principal del portal.", "quickFileLogo", logoExtra)}
+        ${buildMediaSlotCard("maxPhoto", "Foto / Retrato de Max Henríquez", "Bloque Mensaje de Bienvenida.", "quickFileMax")}
+        ${buildMediaSlotCard("nevera", "Foto Oficial — La Nevera Azul (-24°C)", "Bloque El Antídoto HydraPop.", "quickFileNevera")}
+        ${buildMediaSlotCard("sideAd1", "Banner Ad 1 (Vertical 160×320)", "Columna izquierda — Publicidad retro.", "quickFileSideAd1")}
+        ${buildMediaSlotCard("sideAd2", "Banner Ad 2 (Cuadrado 160×160)", "Columna izquierda — Publicidad retro.", "quickFileSideAd2")}
+        ${buildMediaSlotCard("customMap", "Mapa Estático Personalizado (Opcional)", "Se superpone sobre el mapa Leaflet.", "quickFileMap")}
+        <div class="cms-card">
+          <strong style="color:#000080;">💾 Almacenamiento IndexedDB: ${allFiles.length} archivos (${formatMB(totalBytes)})</strong>
+        </div>
+      `;
+    }
+
+    function buildCmsOrderTab() {
+      const labels = {
+        radar: "1. Mapa Cartográfico de Colombia",
+        max: "2. Mensaje de Bienvenida de Max Henríquez",
+        player: "3. Reproductor WMP 6.4 (15 Expedientes)",
+        table: "4. Tabla Situación Actual (11 Ciudades)",
+        carta: "5. Carta Abierta a la Emisora El Sol",
+        antidoto: "6. El Antídoto: HydraPop & La Nevera Azul"
+      };
+      return `
+        <div class="cms-card">
+          <strong style="color:#000080;">Orden y Visibilidad de los 6 Bloques Independientes</strong>
+          ${state.order.map((key, idx) => `
+            <div class="cms-order-row">
+              <label style="display:flex; align-items:center; gap:6px; font-weight:700; cursor:pointer; font-size:11px;">
+                <input type="checkbox" ${state.visible[key] ? "checked" : ""} onchange="toggleBlockVisibility('${key}', this.checked)" />
+                ${labels[key] || key}
+              </label>
+              <div style="display:flex; gap:3px;">
+                <button class="w98-btn" onclick="moveBlock(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>↑</button>
+                <button class="w98-btn" onclick="moveBlock(${idx}, 1)" ${idx === state.order.length - 1 ? "disabled" : ""}>↓</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function buildCmsBackupTab() {
+      const verHtml = versionsList.length === 0
+        ? `<div style="font-size:10.5px; color:#64748b;">Aún no hay versiones guardadas.</div>`
+        : versionsList.map((v) => `
+          <div class="ver-row">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <strong>${escapeHtml(v.name)}</strong>
+              <span style="font-size:9.5px; color:#64748b;">${escapeHtml(v.createdAt)}</span>
+            </div>
+            ${v.note ? `<div style="font-size:10px; color:#475569;">${escapeHtml(v.note)}</div>` : ""}
+            <div style="display:flex; gap:5px; margin-top:3px;">
+              <button class="w98-btn" onclick="restoreVersionById('${v.id}')">↩️ Restaurar</button>
+              <button class="w98-btn" onclick="deleteVersionById('${v.id}')">🗑️ Borrar</button>
+            </div>
+          </div>
+        `).join("");
+
+      return `
+        <div class="cms-card">
+          <strong style="color:#000080;">🕒 Versiones Restaurables (${versionsList.length})</strong>
+          <button class="w98-btn" onclick="openSaveVersionModal()">💾 Guardar Nueva Versión</button>
+          <div style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">${verHtml}</div>
+        </div>
+
+        <div class="cms-card">
+          <strong style="color:#000080;">📦 Exportar e Importar</strong>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button class="w98-btn" onclick="exportBackupJson()">📦 Exportar .JSON</button>
+            <button class="w98-btn" onclick="document.getElementById('importJsonInput').click()">📂 Importar .JSON</button>
+            <button class="w98-btn" onclick="exportMarkdownDoc()">📝 Exportar .MD</button>
+            <button class="w98-btn" onclick="exportStandaloneHtml()">🌐 Exportar .HTML</button>
+          </div>
+        </div>
+
+        <div class="cms-card">
+          <strong style="color:#b91c1c;">⚠️ Reinicio Seguro</strong>
+          <button class="w98-btn" onclick="confirmResetOriginal()">♻️ Restaurar Textos Originales</button>
+        </div>
+      `;
+    }
+
+    /* ------------------------------------------------------------------------
+       M. EXPORTACIÓN (.JSON, .MD, .HTML) E IMPORTACIÓN .JSON
+       ------------------------------------------------------------------------ */
+    function blobToDataURL(blob) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function dataURLToBlob(dataUrl) {
+      const [meta, b64] = dataUrl.split(",");
+      const mime = (meta.match(/:(.*?);/) || [])[1] || "image/png";
+      const bin = atob(b64);
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return new Blob([u8], { type: mime });
+    }
+
+    function downloadTextFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function exportBackupJson() {
+      const images = {};
+      for (const k of ["logo", "sideAd1", "sideAd2", "nevera", "maxPhoto", "customMap"]) {
+        if (mediaRegistry[k]?.blob) {
+          const dataUrl = await blobToDataURL(mediaRegistry[k].blob);
+          if (dataUrl) images[k] = { name: mediaRegistry[k].name, dataUrl };
+        }
+      }
+      const payload = { app: "LaTeoriaDelCalorCMS", exportedAt: new Date().toISOString(), state, versions: versionsList, images };
+      downloadTextFile("respaldo_teoria_del_calor.json", JSON.stringify(payload, null, 2), "application/json");
+      showSaveToast("📦 Respaldo .JSON descargado");
+    }
+
+    async function handleImportJson(evt) {
+      const file = evt.target.files?.[0];
+      evt.target.value = "";
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (parsed.state) state = sanitizeState(parsed.state);
+        if (Array.isArray(parsed.versions)) {
+          versionsList = parsed.versions;
+          await idbPut("versions", "list", versionsList);
+          updateVersionCountUI();
+        }
+        if (parsed.images && typeof parsed.images === "object") {
+          for (const [k, info] of Object.entries(parsed.images)) {
+            if (info?.dataUrl) await saveMediaAsset(k, dataURLToBlob(info.dataUrl), info.name || `${k}.png`);
+          }
+        }
+        await persistStateNow(true);
+        renderAllEditableTexts();
+        renderBlockOrder();
+        selectExpediente(0);
+        selectCity(state.activeCityId, false);
+        setMapMode(state.mapMode, true);
+        if (document.getElementById("cmsDrawer")?.classList.contains("open")) renderCmsBody();
+        showSaveToast("✓ Respaldo .JSON importado");
+      } catch (err) {
+        showSaveToast("⚠️ Archivo .JSON no válido");
+      }
+    }
+
+    function exportMarkdownDoc() {
+      const t = state.texts;
+      const md = [
+        `# ${t.headerSubtitle}`, "",
+        `> ${t.marquee}`, "",
+        `## ${t.maxWelcomeTitle}`, t.maxWelcomeBody, `*${t.maxWelcomeSig}*`, "",
+        `## ${t.cartaTitle}`, t.cartaBody, `*${t.cartaSignature}*`, "",
+        `## ${t.antidoteTitle}`, t.antidotePitch,
+        `- **${t.elec1Name} (K):** ${t.elec1Desc}`,
+        `- **${t.elec2Name} (Na):** ${t.elec2Desc}`,
+        `- **${t.elec3Name} (Mg):** ${t.elec3Desc}`,
+        `- **${t.elec4Name} (Ca):** ${t.elec4Desc}`, "",
+        "## Expedientes (15)",
+        ...state.expedientes.map((e) => `- **${e.code} (${e.status}) — ${e.title}:** ${e.summary}`)
+      ].join("\n");
+      downloadTextFile("contenido_teoria_del_calor.md", md, "text/markdown");
+      showSaveToast("📝 Documento .MD exportado");
+    }
+
+    function exportStandaloneHtml() {
+      const clone = document.documentElement.cloneNode(true);
+      clone.querySelector("#cmsDrawer")?.classList.remove("open");
+      clone.querySelector("body")?.classList.remove("direct-edit-active", "mobile-preview");
+      const htmlStr = "<!DOCTYPE html>\n" + clone.outerHTML;
+      downloadTextFile("portal_teoria_del_calor_exportado.html", htmlStr, "text/html");
+      showSaveToast("🌐 Archivo .HTML exportado");
+    }
+
+    function confirmResetOriginal() {
+      openConfirmModal(
+        "Restaurar Textos Originales",
+        "¿Volver a los textos y orden originales? Se guardará primero una copia automática en tu historial de versiones.",
+        async () => {
+          await saveVersionSnapshot("Auto-respaldo antes de reiniciar", "Estado previo al reset");
+          state = deepClone(DEFAULT_STATE);
+          await persistStateNow(true);
+          renderAllEditableTexts();
+          renderBlockOrder();
+          selectExpediente(0);
+          selectCity(state.activeCityId, false);
+          setMapMode(state.mapMode, true);
+          renderCmsBody();
+          showSaveToast("♻️ Textos originales restaurados");
+        }
+      );
+    }
+
+    /* ------------------------------------------------------------------------
+       N. ARRANQUE DEL PORTAL
+       ------------------------------------------------------------------------ */
+    document.addEventListener("DOMContentLoaded", async () => {
+      const citySel = document.getElementById("headerCitySelect");
+      if (citySel) {
+        citySel.innerHTML = COLOMBIA_CITIES.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+      }
+
+      await hydrateFromStorage();
+
+      if (citySel) citySel.value = state.activeCityId;
+      renderAllEditableTexts();
+      bindInlineEditListeners();
+      renderBlockOrder();
+      updateSolCalc();
+
+      for (const id of ["logo", "sideAd1", "sideAd2", "nevera", "maxPhoto", "customMap"]) {
+        await applyMediaAssetToDOM(id);
+      }
+
+      selectExpediente(0);
+      await initColombiaMap();
+      updateWeatherUI();
+      startRadarSweepLoop();
+      detectCityByIP();
+      fetchLiveOpenMeteo();
+
+      if (versionsList.length === 0) {
+        await saveVersionSnapshot("Versión Base Inicial", "Punto de partida limpio");
+      }
+      setSyncPill(`Guardado · ${nowTimeStr()}`, true);
+    });
+  </script>
+</body>
+</html>

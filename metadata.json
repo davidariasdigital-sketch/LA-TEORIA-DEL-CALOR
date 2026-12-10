@@ -1,0 +1,6 @@
+{
+  "name": "La Teoría del Calor — Portal Oficial de Max Henríquez",
+  "description": "Sistema Nacional de Monitoreo del Bochorno y CMS interactivo retro 2001 de La Teoría del Calor (Max Henríquez & Helados Colombina 2026).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

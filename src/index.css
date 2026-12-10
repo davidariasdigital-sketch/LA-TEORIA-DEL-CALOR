@@ -1,0 +1,1852 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+/* ==========================================================================
+   1. BASE GLOBAL Y ESTÉTICA INSTITUCIONAL RETRO 2001
+   ========================================================================== */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 48px 10px 32px;
+  background: #1e242b;
+  background-image: radial-gradient(circle at 50% 0%, #2a3441 0%, #1e242b 58%, #13181e 100%);
+  font-family: Verdana, Tahoma, Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1.48;
+  color: #1a222c;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ==========================================================================
+   2. BARRA SUPERIOR FLOTANTE DE EDICIÓN, CELULAR Y VERSIONES
+   ========================================================================== */
+.admin-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 9000;
+  background: linear-gradient(180deg, #273242 0%, #161d27 100%);
+  border-bottom: 2px solid #0b0f14;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  padding: 5px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  color: #e2e8f0;
+}
+
+.admin-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.admin-pill {
+  background: #0d1520;
+  border: 1px solid #334155;
+  padding: 3px 8px;
+  border-radius: 3px;
+  font-family: "Courier New", monospace;
+  font-size: 10.5px;
+  color: #86efac;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.admin-btn {
+  background: #d4d0c8;
+  color: #111827;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  padding: 3px 9px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background-color 0.12s ease;
+}
+
+.admin-btn:hover {
+  background: #e7e4dc;
+}
+
+.admin-btn:active {
+  border-top: 2px solid #404040;
+  border-left: 2px solid #404040;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+}
+
+.admin-btn.active {
+  background: #fde047;
+  color: #111827;
+  border-top: 2px solid #713f12;
+  border-left: 2px solid #713f12;
+  border-right: 2px solid #fef08a;
+  border-bottom: 2px solid #fef08a;
+}
+
+.admin-btn.primary {
+  background: #0038a8;
+  color: #ffffff;
+  border-top: 2px solid #60a5fa;
+  border-left: 2px solid #60a5fa;
+  border-right: 2px solid #001a4d;
+  border-bottom: 2px solid #001a4d;
+}
+
+.admin-btn.primary:hover {
+  background: #0047cc;
+}
+
+/* Botón estándar Windows 98 */
+.w98-btn {
+  background: #c0c0c0;
+  color: #000000;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  padding: 3px 8px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.w98-btn:hover:not(:disabled) {
+  background: #d4d0c8;
+}
+
+.w98-btn:active:not(:disabled) {
+  border-top: 2px solid #404040;
+  border-left: 2px solid #404040;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+}
+
+.w98-btn.w98-pressed {
+  background: #b0aca4;
+  border-top: 2px solid #404040;
+  border-left: 2px solid #404040;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+}
+
+.w98-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Edición directa inline */
+body.direct-edit-active [data-edit-key] {
+  outline: 1.5px dashed #f59e0b;
+  outline-offset: 2px;
+  cursor: text;
+  transition: background 0.15s;
+}
+
+body.direct-edit-active [data-edit-key]:hover {
+  background: rgba(254, 240, 138, 0.28);
+}
+
+body.direct-edit-active [data-edit-key]:focus {
+  outline: 2px solid #f59e0b;
+  background: rgba(254, 240, 138, 0.45);
+  color: #0f172a;
+}
+
+.inline-media-btn {
+  display: none;
+  position: absolute;
+  z-index: 500;
+  background: rgba(15, 23, 42, 0.92);
+  color: #fde047;
+  border: 1.5px solid #f59e0b;
+  padding: 3px 7px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 2px;
+  align-items: center;
+  gap: 4px;
+}
+
+body.direct-edit-active .inline-media-btn {
+  display: inline-flex;
+}
+
+.inline-media-btn:hover {
+  background: #000000;
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   3. CARCASA PRINCIPAL DEL PORTAL (INSTITUTO METEOROLÓGICO 2001)
+   ========================================================================== */
+.portal-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  background: #f2efe4;
+  border: 2px solid #2b3c4f;
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  transition: width 0.2s ease, border-radius 0.2s ease;
+}
+
+/* Cabezote Azul Pizarra 2001 */
+.portal-header {
+  position: relative;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(180deg, #3a5a78 0%, #314e6a 55%, #2c4760 100%);
+  border-bottom: 3px solid #162433;
+  padding: 14px 16px 10px;
+  text-align: center;
+}
+
+.logo-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 84px;
+}
+
+.custom-logo-img {
+  max-height: 110px;
+  max-width: 340px;
+  width: auto;
+  height: auto;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+}
+
+.default-logo-svg {
+  width: 276px;
+  max-width: 90vw;
+  height: auto;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
+}
+
+.header-subtitle {
+  margin-top: 6px;
+  font-family: Impact, "Arial Black", Tahoma, sans-serif;
+  font-size: 13.5px;
+  letter-spacing: 1.4px;
+  color: #ffd54f;
+  text-shadow: 1px 2px 0 #0b1420;
+  text-transform: uppercase;
+}
+
+/* Franja de Telemetría en Vivo integrada en el Header */
+.header-telemetry-strip {
+  margin-top: 10px;
+  background: linear-gradient(180deg, #101b29 0%, #09111b 100%);
+  border-top: 1px solid #5d7c9c;
+  border-bottom: 1px solid #050a10;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+}
+
+.telemetry-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.telemetry-sep {
+  color: #475569;
+  user-select: none;
+}
+
+.telemetry-city-select {
+  background: #172a45;
+  color: #fde047;
+  border: 1px solid #4d7298;
+  border-radius: 2px;
+  padding: 2px 6px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.telemetry-city-select:hover {
+  background: #1e3a5f;
+  border-color: #ffd54f;
+}
+
+.telemetry-alert-badge {
+  background: #b91c1c;
+  color: #fef08a;
+  border: 1px solid #fca5a5;
+  padding: 2px 7px;
+  border-radius: 2px;
+  font-family: "Courier New", monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  animation: pulseLive 1.8s infinite;
+}
+
+@keyframes pulseLive {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.58; }
+}
+
+/* Marquesina de Alerta Térmica (Ticker) */
+.ticker-strip {
+  background: linear-gradient(90deg, #7f0f0f 0%, #0a1f44 26%, #0a1f44 74%, #7f0f0f 100%);
+  border-bottom: 2px solid #09121e;
+  color: #fef08a;
+  font-family: "Courier New", monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  position: relative;
+}
+
+.ticker-track {
+  display: inline-block;
+  padding-left: 100%;
+  animation: tickerScroll 34s linear infinite;
+}
+
+.ticker-strip:hover .ticker-track,
+body.direct-edit-active .ticker-track {
+  animation-play-state: paused;
+}
+
+body.direct-edit-active .ticker-track {
+  padding-left: 12px;
+  white-space: normal;
+  display: block;
+}
+
+@keyframes tickerScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-100%); }
+}
+
+/* Cuerpo Principal: Sidebar Izquierda (185px) + Columna Principal */
+.portal-body {
+  display: grid;
+  grid-template-columns: 185px minmax(0, 1fr);
+  align-items: stretch;
+}
+
+/* Barra Lateral Izquierda */
+.portal-sidebar {
+  background: linear-gradient(180deg, #566e85 0%, #445a70 100%);
+  border-right: 2px solid #2b3c4f;
+  padding: 10px 8px 14px;
+  color: #f1f5f9;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.side-section-title {
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: #fde68a;
+  background: #2b3d4f;
+  padding: 4px 6px;
+  border-top: 1px solid #7590ab;
+  border-bottom: 1px solid #192430;
+  margin-bottom: 5px;
+}
+
+.side-nav {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.side-nav a {
+  display: block;
+  padding: 5px 7px;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.22);
+  border-left: 3px solid #93c5fd;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.side-nav a:hover {
+  background: #1d3557;
+  border-left-color: #ffd54f;
+  color: #fde047;
+}
+
+/* Espacio Publicitario Retro 2000 */
+.side-ads-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.35);
+}
+
+.retro-ad-frame {
+  position: relative;
+  background: #0b192c;
+  border-top: 2px solid #9ab2c9;
+  border-left: 2px solid #9ab2c9;
+  border-right: 2px solid #101924;
+  border-bottom: 2px solid #101924;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.retro-ad-label {
+  background: #1c2836;
+  color: #cbd5e1;
+  font-family: "Courier New", monospace;
+  font-size: 8.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 2px 5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #0b1118;
+}
+
+.retro-ad-upload-mini {
+  background: #c0c0c0;
+  color: #000000;
+  border: 1px outset #ffffff;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 8.5px;
+  font-weight: 700;
+  padding: 1px 4px;
+  cursor: pointer;
+}
+
+.retro-ad-upload-mini:hover {
+  background: #fde68a;
+}
+
+.retro-ad-img {
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  vertical-align: middle;
+  display: block;
+}
+
+.retro-ad-sky {
+  min-height: 300px;
+  padding: 10px 7px;
+  background:
+    repeating-conic-gradient(rgba(0, 26, 94, 0.28) 0% 25%, transparent 0% 50%) 50% / 14px 14px,
+    linear-gradient(180deg, #0058e6 0%, #0035a8 52%, #001f73 100%);
+  color: #ffffff;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+
+.retro-ad-pill {
+  background: #001b66;
+  border: 2px solid #ffffff;
+  border-radius: 12px;
+  padding: 3px 9px;
+  font-family: Arial, sans-serif;
+  font-size: 10.5px;
+  font-weight: 900;
+  font-style: italic;
+  color: #ffffff;
+  box-shadow: 0 2px 0 #000c33;
+}
+
+.retro-ad-pixel-title {
+  font-family: "Courier New", Impact, monospace;
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.04;
+  letter-spacing: 0.7px;
+  color: #ffffff;
+  text-shadow: 2px 2px 0 #001a66, -1px -1px 0 #38bdf8, 0 0 8px rgba(56, 189, 248, 0.75);
+  text-transform: uppercase;
+}
+
+.retro-ad-packs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  width: 100%;
+}
+
+.retro-pack-chip {
+  padding: 5px 2px;
+  border: 1.5px solid #ffffff;
+  font-family: Arial, sans-serif;
+  font-size: 8.5px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.65);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+.retro-ad-cta {
+  display: inline-block;
+  background: linear-gradient(180deg, #ffe066 0%, #f59e0b 100%);
+  color: #111827;
+  border: 2px outset #fef3c7;
+  padding: 4px 9px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 9.5px;
+  font-weight: 900;
+  text-decoration: none;
+  text-transform: uppercase;
+  animation: retroPulseBtn 1.6s infinite;
+}
+
+@keyframes retroPulseBtn {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.16); }
+}
+
+.retro-ad-square {
+  min-height: 160px;
+  padding: 10px 7px;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.05) 0px,
+      rgba(255, 255, 255, 0.05) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(135deg, #8b0000 0%, #cc1f1a 52%, #00287a 100%);
+  color: #ffffff;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.retro-ad-foot {
+  background: #e5e2d8;
+  color: #1e293b;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 8.5px;
+  font-weight: 700;
+  text-align: center;
+  padding: 3px 4px;
+  border-top: 1px solid #94a3b8;
+}
+
+/* Contenedor de los 6 bloques independientes */
+.portal-main {
+  background: #f2efe4;
+  padding: 12px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.block-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.block-move-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
+  color: #fde68a;
+  border: 1px solid #f59e0b;
+  border-bottom: none;
+  padding: 3px 8px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+body.direct-edit-active .block-move-bar {
+  display: flex;
+}
+
+.block-move-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+/* ==========================================================================
+   4. BLOQUE 1: MAPA CARTOGRÁFICO CIENTÍFICO DE COLOMBIA (ANCHO COMPLETO)
+   ========================================================================== */
+.radar-console {
+  background: linear-gradient(180deg, #2a2f36 0%, #191d22 50%, #121519 100%);
+  border: 2px solid #454d58;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 12px rgba(0, 0, 0, 0.4);
+  padding: 8px;
+}
+
+.map-stage-box {
+  display: flex;
+  flex-direction: column;
+  background: #07140d;
+  border-top: 2px solid #596270;
+  border-left: 2px solid #596270;
+  border-right: 2px solid #0e1013;
+  border-bottom: 2px solid #0e1013;
+  overflow: hidden;
+  min-height: 410px;
+}
+
+.map-topbar {
+  background: #141920;
+  border-bottom: 1px solid #2e3846;
+  padding: 5px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-family: "Courier New", monospace;
+  font-size: 10px;
+  color: #86efac;
+}
+
+.map-mode-btn {
+  background: #c0c0c0;
+  color: #111827;
+  border-top: 1.5px solid #ffffff;
+  border-left: 1.5px solid #ffffff;
+  border-right: 1.5px solid #404040;
+  border-bottom: 1.5px solid #404040;
+  padding: 2px 7px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.map-mode-btn:hover {
+  background: #d4d0c8;
+}
+
+.map-mode-btn.active {
+  background: #0038a8;
+  color: #86efac;
+  border-top: 1.5px solid #001538;
+  border-left: 1.5px solid #001538;
+  border-right: 1.5px solid #60a5fa;
+  border-bottom: 1.5px solid #60a5fa;
+}
+
+.map-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 345px;
+  background: #032110;
+  overflow: hidden;
+}
+
+.colombia-map-el {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  background: #032110;
+}
+
+.thermal-overlay-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 420;
+  pointer-events: none;
+}
+
+.custom-map-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 460;
+  background: #03190d;
+}
+
+.custom-map-overlay img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.map-legend-overlay {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  z-index: 440;
+  background: rgba(5, 16, 10, 0.86);
+  border: 1px solid #3f624d;
+  padding: 4px 7px;
+  color: #d1fae5;
+  font-family: "Courier New", monospace;
+  font-size: 9px;
+  pointer-events: none;
+}
+
+.map-legend-bar {
+  width: 104px;
+  height: 6px;
+  margin-top: 2px;
+  background: linear-gradient(90deg, #22c55e 0%, #facc15 45%, #f97316 75%, #ff1700 100%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.map-caption-bar {
+  background: #0e1217;
+  border-top: 1px solid #364152;
+  color: #ffffff;
+  text-align: center;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 8px;
+  letter-spacing: 0.3px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Ajustes Leaflet retro */
+.leaflet-container {
+  background: #032110 !important;
+  font-family: Tahoma, Arial, sans-serif;
+}
+
+.leaflet-control-zoom a {
+  background: #c0c0c0 !important;
+  color: #000 !important;
+  border: 1px outset #fff !important;
+  width: 22px !important;
+  height: 22px !important;
+  line-height: 20px !important;
+  font-size: 13px !important;
+}
+
+.leaflet-control-scale-line {
+  background: rgba(5, 16, 10, 0.8) !important;
+  color: #86efac !important;
+  border-color: #86efac !important;
+  font-family: "Courier New", monospace;
+  font-size: 9px;
+}
+
+.city-pin-badge {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.city-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffea00;
+  border: 1.5px solid #000;
+  box-shadow: 0 0 6px #ff3d00;
+  flex-shrink: 0;
+}
+
+.city-dot.active {
+  width: 12px;
+  height: 12px;
+  background: #ff1744;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 10px #ff1744, 0 0 18px #ff1744;
+}
+
+.city-lbl {
+  background: rgba(5, 12, 22, 0.88);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  padding: 0 4px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.city-lbl.active {
+  background: #b91c1c;
+  color: #fef08a;
+  border-color: #fef08a;
+}
+
+/* ==========================================================================
+   5. BLOQUE 2: MENSAJE DE BIENVENIDA DE MAX HENRÍQUEZ
+   ========================================================================== */
+.editorial-panel {
+  background: #f8f5ec;
+  border: 1px solid #b5b0a0;
+  padding: 13px 15px;
+}
+
+.ed-heading {
+  margin: 0 0 9px;
+  font-family: Arial, Tahoma, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #12263f;
+  border-bottom: 2px solid #4c6680;
+  padding-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.max-welcome-card {
+  background: #ebe6d5;
+  border-left: 4px solid #36526b;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: 155px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.max-portrait-slot {
+  position: relative;
+  width: 155px;
+  height: 200px;
+  background: #0d213d;
+  border-top: 2px solid #404040;
+  border-left: 2px solid #404040;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.max-portrait-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.max-photo-trigger {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  right: 5px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #fde047;
+  border: 1px solid #94a3b8;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 3px 5px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.max-photo-trigger:hover {
+  background: #000000;
+  color: #ffffff;
+}
+
+.max-signature {
+  margin-top: 10px;
+  font-weight: 700;
+  color: #12263f;
+  font-style: italic;
+}
+
+/* ==========================================================================
+   6. BLOQUE 3: REPRODUCTOR WINDOWS MEDIA PLAYER 6.4 (15 EXPEDIENTES)
+   ========================================================================== */
+.player-block-panel {
+  background: #e9e4d5;
+  border: 1px solid #96a2ae;
+  padding: 12px 14px;
+}
+
+.wmp-center-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  transition: max-width 0.2s ease;
+}
+
+.wmp-center-wrap.maximized {
+  max-width: 100%;
+}
+
+.w98-win {
+  background: #c0c0c0;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  padding: 3px;
+}
+
+.w98-bar {
+  background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+  color: #ffffff;
+  padding: 3px 6px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.w98-tbtns {
+  display: flex;
+  gap: 2px;
+}
+
+.w98-tbtn {
+  width: 16px;
+  height: 14px;
+  background: #c0c0c0;
+  color: #000;
+  border: 1px outset #fff;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 10px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.wmp-screen {
+  position: relative;
+  background: #050a14;
+  border: 2px inset #808080;
+  margin-top: 3px;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+}
+
+.wmp-screen video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  display: block;
+}
+
+.crt-broadcast {
+  position: absolute;
+  inset: 0;
+  padding: 12px 14px;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(circle at 30% 25%, #163b6e 0%, #09172e 65%, #040914 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.crt-status-badge {
+  padding: 1px 6px;
+  font-family: "Courier New", monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  border-radius: 2px;
+}
+
+.badge-activo {
+  background: #16a34a;
+  color: #fff;
+}
+
+.badge-prox {
+  background: #f59e0b;
+  color: #111;
+}
+
+.badge-clas {
+  background: #475569;
+  color: #fff;
+}
+
+.crt-loss-bar {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  margin-top: 4px;
+  overflow: hidden;
+}
+
+.crt-loss-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b 0%, #ef4444 100%);
+  transition: width 0.25s ease;
+}
+
+.crt-vu-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  margin-left: 8px;
+}
+
+.crt-vu-bar {
+  width: 3px;
+  background: #4ade80;
+  transition: height 0.18s ease;
+}
+
+.chyron-bar {
+  background: linear-gradient(90deg, #0038a8 0%, #0ea5e9 60%, #e11d48 100%);
+  border-top: 2px solid #ffd54f;
+  padding: 4px 8px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.wmp-controls {
+  margin-top: 4px;
+  padding: 5px;
+  background: #c0c0c0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.wmp-exp-select {
+  background: #ffffff;
+  color: #0f172a;
+  border: 2px inset #808080;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 5px;
+  max-width: 245px;
+  flex: 1 1 180px;
+}
+
+.wmp-seek {
+  flex: 1 1 80px;
+  min-width: 65px;
+  height: 12px;
+  background: #ffffff;
+  border: 2px inset #808080;
+  position: relative;
+  cursor: pointer;
+}
+
+.wmp-seek-fill {
+  height: 100%;
+  background: #000080;
+  transition: width 0.15s linear;
+  pointer-events: none;
+}
+
+.wmp-clock {
+  font-family: "Courier New", monospace;
+  font-size: 10px;
+  font-weight: 700;
+  background: #000000;
+  color: #4ade80;
+  padding: 2px 6px;
+  border: 1px inset #808080;
+  font-variant-numeric: tabular-nums;
+}
+
+.wmp-playlist-bar {
+  margin-top: 6px;
+  background: #d4d0c8;
+  border: 2px inset #808080;
+  padding: 6px;
+}
+
+.wmp-playlist-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+
+.wmp-playlist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 4px;
+  max-height: 145px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px inset #808080;
+  padding: 4px;
+}
+
+.wmp-playlist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+  padding: 4px 6px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.wmp-playlist-item:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.wmp-playlist-item.active {
+  background: #000080;
+  color: #ffffff;
+  border-color: #000080;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   7. BLOQUE 4: TABLA "SITUACIÓN ACTUAL"
+   ========================================================================== */
+.table-box {
+  background: #ffffff;
+  border: 1px solid #8a99a8;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-header-bar {
+  background: linear-gradient(90deg, #36526b 0%, #4d6d8a 100%);
+  color: #ffffff;
+  padding: 6px 10px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.situacion-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.situacion-table th {
+  background: #d8d3c1;
+  color: #1e293b;
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 2px solid #8c8674;
+  font-weight: 700;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.situacion-table th.sortable {
+  cursor: pointer;
+}
+
+.situacion-table th.sortable:hover {
+  background: #cbc5b0;
+}
+
+.situacion-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #e2ddd0;
+}
+
+.situacion-table tbody tr {
+  cursor: pointer;
+}
+
+.situacion-table tbody tr:nth-child(even) {
+  background: #f7f4ea;
+}
+
+.situacion-table tbody tr:hover {
+  background: #dbeafe;
+}
+
+.situacion-table tbody tr.active-row {
+  background: #1d4ed8;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.loss-mini-track {
+  display: inline-block;
+  width: 44px;
+  height: 6px;
+  background: #e2e8f0;
+  border: 1px solid #94a3b8;
+  vertical-align: middle;
+  margin-left: 6px;
+  overflow: hidden;
+}
+
+.loss-mini-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b 0%, #dc2626 100%);
+}
+
+/* ==========================================================================
+   8. BLOQUE 5: HOJA FAX "CARTA ABIERTA A LA EMISORA EL SOL"
+   ========================================================================== */
+.carta-sheet {
+  background: #ffffff;
+  border: 1px solid #9ca3af;
+  box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.22);
+  padding: 16px 18px;
+  font-family: "Courier New", Courier, monospace;
+  color: #111827;
+}
+
+.carta-header-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 2px solid #111827;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+
+.carta-title {
+  margin: 0;
+  font-family: Arial, Tahoma, sans-serif;
+  font-size: 14px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.stamp-red {
+  border: 2.5px solid #b91c1c;
+  color: #b91c1c;
+  padding: 3px 8px;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  transform: rotate(-3deg);
+  background: rgba(255, 255, 255, 0.9);
+  flex-shrink: 0;
+}
+
+.carta-layout-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.carta-body {
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.carta-sig {
+  margin-top: 10px;
+  font-weight: 700;
+  font-style: italic;
+  color: #0f294a;
+}
+
+.sol-calc-box {
+  background: #f1f5f9;
+  border: 2px outset #cbd5e1;
+  padding: 11px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sol-calc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sol-calc-row input[type="range"] {
+  flex: 1;
+}
+
+.sol-calc-readout {
+  background: #0b1320;
+  color: #e2e8f0;
+  padding: 8px;
+  font-family: "Courier New", monospace;
+  font-size: 11px;
+  border: 2px inset #475569;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   9. BLOQUE 6: EL ANTÍDOTO HYDRAPOP & LA NEVERA AZUL (-24°C)
+   ========================================================================== */
+.antidote-banner {
+  background:
+    radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.25) 0%, transparent 45%),
+    linear-gradient(135deg, #0038a8 0%, #0055cc 55%, #00287a 100%);
+  border: 3px solid #93c5fd;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+  padding: 15px 16px;
+}
+
+.antidote-top {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 14px;
+  align-items: center;
+}
+
+.antidote-title {
+  margin: 0 0 6px;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 19px;
+  letter-spacing: 0.7px;
+  color: #ffd54f;
+  text-shadow: 2px 2px 0 #001440;
+  text-transform: uppercase;
+}
+
+.electrolyte-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.elec-card {
+  background: rgba(0, 18, 60, 0.55);
+  border: 1px solid #60a5fa;
+  padding: 7px 8px;
+  font-size: 10.5px;
+}
+
+.elec-sym {
+  display: inline-block;
+  background: #ffd54f;
+  color: #00184a;
+  font-family: "Courier New", monospace;
+  font-weight: 900;
+  padding: 0 4px;
+  margin-right: 4px;
+}
+
+.nevera-slot {
+  position: relative;
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid #93c5fd;
+  padding: 8px;
+  text-align: center;
+}
+
+.nevera-slot img {
+  width: 100%;
+  max-height: 215px;
+  object-fit: contain;
+  border-radius: 3px;
+  display: block;
+}
+
+.temp-led-badge {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background: #000000;
+  color: #ff3b30;
+  border: 2px inset #64748b;
+  padding: 2px 6px;
+  font-family: "Courier New", monospace;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.contingency-row {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(147, 197, 253, 0.6);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  font-size: 11px;
+}
+
+.contingency-row > div {
+  background: rgba(0, 14, 48, 0.48);
+  border-left: 3px solid #ffd54f;
+  padding: 7px 9px;
+}
+
+/* ==========================================================================
+   10. PIE DE PÁGINA RETRO 2001
+   ========================================================================== */
+.portal-footer {
+  background: #d8d4c8;
+  border-top: 2px solid #36526b;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 10.5px;
+  color: #1f2937;
+}
+
+.led-counter {
+  background: #000000;
+  color: #4ade80;
+  border: 2px inset #808080;
+  padding: 3px 8px;
+  font-family: "Courier New", monospace;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.retro-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.retro-badge {
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px outset #94a3b8;
+  padding: 2px 6px;
+  font-family: "Courier New", monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   11. PANEL LATERAL CMS (5 PESTAÑAS) + MODALES WIN95
+   ========================================================================== */
+.cms-drawer {
+  position: fixed;
+  top: 40px;
+  right: 0;
+  bottom: 0;
+  width: 450px;
+  max-width: 96vw;
+  background: #d4d0c8;
+  border-left: 3px solid #1e293b;
+  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.55);
+  z-index: 9200;
+  transform: translateX(105%);
+  transition: transform 0.24s ease;
+  display: flex;
+  flex-direction: column;
+  font-family: Tahoma, Arial, sans-serif;
+}
+
+.cms-drawer.open {
+  transform: translateX(0);
+}
+
+.cms-head {
+  background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+  color: #ffffff;
+  padding: 8px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cms-tabs {
+  display: flex;
+  background: #c0c0c0;
+  border-bottom: 2px solid #808080;
+  padding: 5px 5px 0;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.cms-tab-btn {
+  padding: 5px 7px;
+  background: #b0aca4;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #111827;
+}
+
+.cms-tab-btn.active {
+  background: #f1efe7;
+  color: #000080;
+}
+
+.cms-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  background: #f1efe7;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cms-card {
+  background: #ffffff;
+  border: 1px solid #9ca3af;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 11px;
+}
+
+.cms-accordion {
+  background: #ffffff;
+  border: 1px solid #9ca3af;
+}
+
+.cms-accordion summary {
+  background: #e2dfd4;
+  padding: 7px 9px;
+  font-weight: 700;
+  font-size: 11px;
+  cursor: pointer;
+  color: #0f294a;
+  user-select: none;
+}
+
+.cms-acc-inner {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cms-field label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 2px;
+}
+
+.cms-field input[type="text"],
+.cms-field input[type="number"],
+.cms-field select,
+.cms-field textarea {
+  width: 100%;
+  padding: 4px 6px;
+  border: 2px inset #94a3b8;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.cms-order-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  padding: 6px 8px;
+}
+
+.ver-row {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Modales Win95 */
+.w95-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  z-index: 9600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.w95-dialog {
+  width: 420px;
+  max-width: 96vw;
+  background: #c0c0c0;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.45);
+  padding: 3px;
+}
+
+.w95-dialog-body {
+  padding: 14px 12px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11.5px;
+  color: #111827;
+}
+
+.save-toast {
+  position: fixed;
+  bottom: 14px;
+  right: 14px;
+  z-index: 9800;
+  background: #0f172a;
+  color: #86efac;
+  border: 1.5px solid #22c55e;
+  padding: 7px 12px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: all 0.2s ease;
+}
+
+.save-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ==========================================================================
+   12. RESPONSIVE REAL + SIMULADOR DE VISTA CELULAR (390px)
+   ========================================================================== */
+.phone-status-bar {
+  display: none;
+  background: #0b1118;
+  color: #e2e8f0;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 6px 14px 5px;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #1e293b;
+}
+
+.mobile-sidebar-toggle {
+  display: none;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  background: #2b3d4f;
+  color: #fde68a;
+  border-top: 2px solid #7590ab;
+  border-left: 2px solid #7590ab;
+  border-right: 2px solid #15202b;
+  border-bottom: 2px solid #15202b;
+  padding: 7px 10px;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sidebar-collapsible {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Marco de celular 390px en escritorio */
+body.mobile-preview {
+  padding-top: 56px;
+  padding-bottom: 36px;
+}
+
+body.mobile-preview .portal-shell {
+  width: 390px;
+  max-width: calc(100vw - 16px);
+  border-radius: 26px;
+  border: 9px solid #111827;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.82), 0 0 0 2px #475569;
+}
+
+body.mobile-preview .phone-status-bar {
+  display: flex;
+}
+
+/* Reglas móviles para simulador body.mobile-preview */
+body.mobile-preview .portal-body { grid-template-columns: 1fr; }
+body.mobile-preview .portal-header { padding: 10px 8px 8px; }
+body.mobile-preview .default-logo-svg { width: 205px; }
+body.mobile-preview .custom-logo-img { max-height: 76px; max-width: 240px; }
+body.mobile-preview .header-subtitle { font-size: 10px; letter-spacing: 0.6px; }
+body.mobile-preview .header-telemetry-strip { margin-top: 7px; padding: 5px 6px; gap: 4px 7px; font-size: 10px; }
+body.mobile-preview .telemetry-sep { display: none; }
+body.mobile-preview .telemetry-alert-badge { font-size: 9.5px; padding: 2px 5px; }
+body.mobile-preview .ticker-strip { font-size: 10.5px; }
+body.mobile-preview .portal-sidebar { border-right: none; border-bottom: 2px solid #2b3c4f; padding: 8px; gap: 8px; }
+body.mobile-preview .mobile-sidebar-toggle { display: flex; }
+body.mobile-preview .sidebar-collapsible { display: none; }
+body.mobile-preview .sidebar-collapsible.mobile-open { display: flex; }
+body.mobile-preview .side-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+body.mobile-preview .side-nav a { padding: 7px 6px; font-size: 10.5px; }
+body.mobile-preview .side-ads-zone { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+body.mobile-preview .retro-ad-sky,
+body.mobile-preview .retro-ad-square { min-height: 200px; padding: 7px 5px; }
+body.mobile-preview .retro-ad-pixel-title { font-size: 14px; }
+body.mobile-preview .portal-main { padding: 8px; gap: 10px; }
+body.mobile-preview .map-stage-box { min-height: 280px; }
+body.mobile-preview .map-viewport { min-height: 230px; }
+body.mobile-preview .editorial-panel,
+body.mobile-preview .player-block-panel { padding: 10px; }
+body.mobile-preview .max-welcome-card { grid-template-columns: 1fr; gap: 10px; padding: 10px; }
+body.mobile-preview .max-portrait-slot { width: 130px; height: 168px; margin: 0 auto; }
+body.mobile-preview .carta-sheet { padding: 12px; }
+body.mobile-preview .carta-layout-grid { grid-template-columns: 1fr; gap: 10px; }
+body.mobile-preview .antidote-banner { padding: 12px 10px; }
+body.mobile-preview .antidote-title { font-size: 16px; }
+body.mobile-preview .antidote-top { grid-template-columns: 1fr; gap: 10px; }
+body.mobile-preview .electrolyte-grid,
+body.mobile-preview .contingency-row { grid-template-columns: 1fr; }
+body.mobile-preview .portal-footer { flex-direction: column; text-align: center; padding: 10px; }
+body.mobile-preview .retro-badges { justify-content: center; }
+
+/* Reglas móviles para pantallas reales <= 768px */
+@media (max-width: 768px) {
+  body { padding: 76px 4px 20px; }
+  .portal-body { grid-template-columns: 1fr; }
+  .portal-header { padding: 10px 8px 8px; }
+  .default-logo-svg { width: 205px; }
+  .custom-logo-img { max-height: 76px; max-width: 240px; }
+  .header-subtitle { font-size: 10px; letter-spacing: 0.6px; }
+  .header-telemetry-strip { margin-top: 7px; padding: 5px 6px; gap: 4px 7px; font-size: 10px; }
+  .telemetry-sep { display: none; }
+  .telemetry-alert-badge { font-size: 9.5px; padding: 2px 5px; }
+  .portal-sidebar { border-right: none; border-bottom: 2px solid #2b3c4f; padding: 8px; gap: 8px; }
+  .mobile-sidebar-toggle { display: flex; }
+  .sidebar-collapsible { display: none; }
+  .sidebar-collapsible.mobile-open { display: flex; }
+  .side-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .side-nav a { padding: 7px 6px; font-size: 10.5px; }
+  .side-ads-zone { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .retro-ad-sky, .retro-ad-square { min-height: 200px; padding: 7px 5px; }
+  .retro-ad-pixel-title { font-size: 14px; }
+  .portal-main { padding: 8px; gap: 10px; }
+  .map-stage-box { min-height: 280px; }
+  .map-viewport { min-height: 230px; }
+  .max-welcome-card { grid-template-columns: 1fr; gap: 10px; padding: 10px; }
+  .max-portrait-slot { width: 130px; height: 168px; margin: 0 auto; }
+  .carta-layout-grid, .antidote-top { grid-template-columns: 1fr; gap: 10px; }
+  .electrolyte-grid, .contingency-row { grid-template-columns: 1fr; }
+  .portal-footer { flex-direction: column; text-align: center; }
+  .retro-badges { justify-content: center; }
+}
