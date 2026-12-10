@@ -98,10 +98,12 @@ export const CmsDrawer: React.FC<CmsDrawerProps> = ({
       <div className="cms-card" key={id}>
         <strong style={{ color: '#000080' }}>{title}</strong>
         <div style={{ fontSize: 10, color: '#475569' }}>{desc}</div>
-        <div style={{ fontSize: 10, color: rec ? '#0f766e' : '#64748b' }}>
+        <div style={{ fontSize: 10, color: rec || id === 'maxPhoto' ? '#0f766e' : '#64748b' }}>
           {rec
             ? `✓ Guardado: ${rec.name} (${formatMB(rec.size)})`
-            : 'Usando gráfica SVG/HTML por defecto.'}
+            : id === 'maxPhoto'
+              ? '✓ Usando fotografía oficial de Max Henríquez.'
+              : 'Usando gráfica SVG/HTML por defecto.'}
         </div>
         {extra}
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

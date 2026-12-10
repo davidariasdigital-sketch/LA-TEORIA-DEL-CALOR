@@ -47,6 +47,7 @@ export default function App() {
   const [versions, setVersions] = useState<VersionSnapshot[]>([]);
   const [media, setMedia] = useState<MediaRegistry>({});
   const [processedLogoUrl, setProcessedLogoUrl] = useState<string | null>(null);
+  const [maxImgFailed, setMaxImgFailed] = useState(false);
 
   const [directEdit, setDirectEdit] = useState(false);
   const [mobilePreview, setMobilePreview] = useState(false);
@@ -674,14 +675,20 @@ export default function App() {
             />
             <div className="max-welcome-card">
               <div className="max-portrait-slot">
-                {media.maxPhoto?.objectUrl ? (
+                {maxImgFailed && !media.maxPhoto?.objectUrl ? (
+                  <MaxPortraitSvg />
+                ) : (
                   <img
-                    src={media.maxPhoto.objectUrl}
+                    src={
+                      media.maxPhoto?.objectUrl ||
+                      '/assets/aistudio/Captura_de_pantalla_2026-12-10_a_la_s__4.56.05_p.m._8b4a4525.png'
+                    }
                     alt="Retrato de Max Henríquez"
                     referrerPolicy="no-referrer"
+                    onError={() => {
+                      if (!media.maxPhoto?.objectUrl) setMaxImgFailed(true);
+                    }}
                   />
-                ) : (
-                  <MaxPortraitSvg />
                 )}
                 <button
                   type="button"
